@@ -153,10 +153,17 @@ const defaultHistoryItems: GmailAlertItem[] = [
 export const getProcessedEmailsHistory = (): GmailAlertItem[] => {
   try {
     const raw = localStorage.getItem(PROCESSED_EMAILS_HISTORY_KEY);
-    if (raw) {
+    if (raw !== null) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed)) return parsed;
     }
+  } catch {}
+  return defaultHistoryItems;
+};
+
+export const loadDemoEmailHistory = (): GmailAlertItem[] => {
+  try {
+    localStorage.setItem(PROCESSED_EMAILS_HISTORY_KEY, JSON.stringify(defaultHistoryItems));
   } catch {}
   return defaultHistoryItems;
 };

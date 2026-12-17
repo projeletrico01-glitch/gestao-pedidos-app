@@ -1,21 +1,24 @@
 import React, { useRef } from 'react';
-import { 
-  BookMarked, 
-  FileSpreadsheet, 
-  Download, 
-  Plus, 
-  Layers, 
-  CheckCircle2, 
-  Clock, 
-  Truck, 
-  AlertTriangle, 
-  FileDown, 
-  LayoutGrid, 
-  Sun, 
-  Sliders, 
-  Mail 
+import { motion } from 'motion/react';
+import {
+  BookMarked,
+  FileSpreadsheet,
+  Download,
+  Plus,
+  Layers,
+  CheckCircle2,
+  Clock,
+  Truck,
+  AlertTriangle,
+  FileDown,
+  LayoutGrid,
+  Sun,
+  Moon,
+  Sliders,
+  Mail,
+  Type
 } from 'lucide-react';
-import { Order } from '../types';
+import { Order, FontMode } from '../types';
 import { calculateRemainingDays } from '../utils/excel';
 import { TermoprolLogo } from './TermoprolLogo';
 
@@ -25,11 +28,14 @@ interface HeaderProps {
   layoutMode?: 'sidebar' | 'topbar';
   themeMode?: 'light' | 'dark';
   density?: 'comfortable' | 'compact';
+  fontMode?: FontMode;
   gmailAlertCount?: number;
+  isGmailConnected?: boolean;
   onOpenGmailModal?: () => void;
-  onToggleLayout?: () => void;
-  onToggleTheme?: () => void;
+  onToggleLayout?: (e?: React.MouseEvent) => void;
+  onToggleTheme?: (e?: React.MouseEvent) => void;
   onToggleDensity?: () => void;
+  onCycleFont?: () => void;
   onOpenCatalog: () => void;
   onOpenNomenclature?: () => void;
   onOpenNewOrder: () => void;
@@ -43,14 +49,14 @@ interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({
   orders,
   catalogCount,
-  layoutMode = 'topbar',
-  themeMode = 'light',
-  density = 'comfortable',
+  themeMode = 'dark',
+  fontMode = 'jakarta',
   gmailAlertCount = 0,
+  isGmailConnected = false,
   onOpenGmailModal,
   onToggleLayout,
   onToggleTheme,
-  onToggleDensity,
+  onCycleFont,
   onOpenCatalog,
   onOpenNomenclature,
   onOpenNewOrder,
@@ -65,16 +71,16 @@ export const Header: React.FC<HeaderProps> = ({
 
   const totalOrders = orders.length;
   const pendingOrders = orders.filter(o => o.status === 'Pendente').length;
-  const inProgressOrders = orders.filter(o => o.status === 'Em Andamento' || (o.status as any) === 'Pronto').length;
+  const inProgressOrders = orders.filter(
+    o => o.status === 'Em Andamento' || (o.status as any) === 'Pronto'
+  ).length;
   const deliveredOrders = orders.filter(o => o.status === 'Entregue').length;
-  const overdueOrders = orders.filter(o => {
-    const rem = calculateRemainingDays(o.deliveryDate, o.status);
-    return rem.isOverdue;
-  }).length;
-  const under15DaysOrders = orders.filter(o => {
-    const rem = calculateRemainingDays(o.deliveryDate, o.status);
-    return rem.isUnder15Days;
-  }).length;
+  const overdueOrders = orders.filter(
+    o => calculateRemainingDays(o.deliveryDate, o.status).isOverdue
+  ).length;
+  const under15DaysOrders = orders.filter(
+    o => calculateRemainingDays(o.deliveryDate, o.status).isUnder15Days
+  ).length;
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -85,138 +91,137 @@ export const Header: React.FC<HeaderProps> = ({
   };
 
   return (
-    <header className={`sticky top-0 z-30 no-print border-b transition-colors shadow-xs ${
-      isDark 
-        ? 'bg-slate-900 text-white border-slate-800' 
-        : 'bg-white text-slate-950 border-slate-200'
-    }`}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <header
+      className={`sticky top-0 z-30 no-print border-b backdrop-blur-2xl transition-colors ${
+        isDark
+          ? 'bg-[#071024]/75 text-white border-white/[0.08]'
+          : 'bg-white/80 text-slate-950 border-slate-200/80 shadow-xs'
+      }`}
+    >
+      <div className="max-w-full mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16 gap-3">
-          
           {/* Logo & Brand */}
-          <div 
+          <div
             onClick={onNavigateHome}
             className="flex items-center gap-3 cursor-pointer group select-none flex-shrink-0"
           >
             <TermoprolLogo variant="horizontal" theme={isDark ? 'dark' : 'light'} size="md" />
-            <span className={`hidden xl:inline-block ml-1 px-2.5 py-1 text-[10px] uppercase font-black rounded-lg border ${
-              isDark 
-                ? 'bg-blue-900/60 text-blue-200 border-blue-700/50' 
-                : 'bg-blue-50 text-blue-900 border-blue-200'
-            }`}>
-              Pedidos & Confecção
-            </span>
           </div>
 
-          {/* Quick Metrics Bar (Hidden on small screens) */}
-          <div className={`hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs ${
-            isDark ? 'bg-slate-800/80 border-slate-700/60' : 'bg-slate-50 border-slate-200 text-slate-900'
-          }`}>
-            <div className={`flex items-center gap-1.5 px-2 font-bold ${isDark ? 'text-slate-300' : 'text-slate-800'}`} title="Total de Pedidos">
-              <Layers className="w-3.5 h-3.5 text-blue-600" />
-              <span>Total: <strong className={isDark ? 'text-white' : 'text-slate-950 font-black'}>{totalOrders}</strong></span>
+          {/* Quick Metrics Strip */}
+          <div
+            className={`hidden xl:flex items-center gap-2.5 px-3.5 py-1.5 rounded-xl border text-xs tabular-nums ${
+              isDark
+                ? 'bg-white/[0.04] border-white/[0.08] text-slate-300'
+                : 'bg-slate-100/80 border-slate-200 text-slate-800'
+            }`}
+          >
+            <div className="flex items-center gap-1.5 font-semibold" title="Total de Pedidos">
+              <Layers className="w-3.5 h-3.5 text-blue-500" />
+              <span>
+                Total: <strong className="font-mono">{totalOrders}</strong>
+              </span>
             </div>
-            <div className={`h-3 w-px ${isDark ? 'bg-slate-700' : 'bg-slate-300'}`} />
-            <div className={`flex items-center gap-1.5 px-2 font-bold ${isDark ? 'text-red-300' : 'text-red-900'}`} title="Pendentes de confecção">
-              <Clock className="w-3.5 h-3.5 text-red-600" />
-              <span>Pendentes: <strong className={isDark ? 'text-white' : 'text-red-950 font-black'}>{pendingOrders}</strong></span>
+            <span className="opacity-30">·</span>
+            <div className="flex items-center gap-1.5 font-semibold text-red-600 dark:text-red-300">
+              <Clock className="w-3.5 h-3.5" />
+              <span>
+                Pendentes: <strong className="font-mono">{pendingOrders}</strong>
+              </span>
             </div>
-            <div className={`h-3 w-px ${isDark ? 'bg-slate-700' : 'bg-slate-300'}`} />
-            <div className={`flex items-center gap-1.5 px-2 font-bold ${isDark ? 'text-amber-300' : 'text-amber-900'}`} title="Em andamento / testes">
-              <CheckCircle2 className="w-3.5 h-3.5 text-amber-600" />
-              <span>Em Andamento: <strong className={isDark ? 'text-white' : 'text-amber-950 font-black'}>{inProgressOrders}</strong></span>
+            <span className="opacity-30">·</span>
+            <div className="flex items-center gap-1.5 font-semibold text-amber-700 dark:text-amber-300">
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>
+                Andamento: <strong className="font-mono">{inProgressOrders}</strong>
+              </span>
             </div>
-            <div className={`h-3 w-px ${isDark ? 'bg-slate-700' : 'bg-slate-300'}`} />
-            <div className={`flex items-center gap-1.5 px-2 font-bold ${isDark ? 'text-emerald-300' : 'text-emerald-900'}`} title="Entregues / Expedidos">
-              <Truck className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Entregues: <strong className={isDark ? 'text-white' : 'text-emerald-950 font-black'}>{deliveredOrders}</strong></span>
+            <span className="opacity-30">·</span>
+            <div className="flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-300">
+              <Truck className="w-3.5 h-3.5" />
+              <span>
+                Entregues: <strong className="font-mono">{deliveredOrders}</strong>
+              </span>
             </div>
             {under15DaysOrders > 0 && (
               <>
-                <div className={`h-3 w-px ${isDark ? 'bg-slate-700' : 'bg-slate-300'}`} />
-                <div className={`flex items-center gap-1.5 px-2 font-black py-0.5 rounded-lg border ${
-                  isDark ? 'text-amber-300 bg-amber-950/50 border-amber-800/60' : 'text-amber-950 bg-amber-100 border-amber-300'
-                }`} title="Pedidos com data de entrega inferior a 15 dias">
-                  <AlertTriangle className="w-3.5 h-3.5 text-amber-600 animate-pulse" />
-                  <span>&lt; 15 dias: <strong>{under15DaysOrders}</strong></span>
+                <span className="opacity-30">·</span>
+                <div className="flex items-center gap-1 font-bold text-amber-700 dark:text-amber-300">
+                  <AlertTriangle className="w-3.5 h-3.5 animate-pulse" />
+                  <span>&lt;15d: {under15DaysOrders}</span>
                 </div>
               </>
             )}
             {overdueOrders > 0 && (
               <>
-                <div className={`h-3 w-px ${isDark ? 'bg-slate-700' : 'bg-slate-300'}`} />
-                <div className={`flex items-center gap-1.5 px-2 animate-pulse font-black ${
-                  isDark ? 'text-red-300' : 'text-red-900'
-                }`} title="Pedidos com prazo estourado!">
-                  <AlertTriangle className="w-3.5 h-3.5 text-red-600" />
-                  <span>Atrasados: <strong>{overdueOrders}</strong></span>
+                <span className="opacity-30">·</span>
+                <div className="flex items-center gap-1 font-bold text-red-600 dark:text-red-300">
+                  <AlertTriangle className="w-3.5 h-3.5" />
+                  <span>Atraso: {overdueOrders}</span>
                 </div>
               </>
             )}
           </div>
 
           {/* Action Buttons */}
-          <div className="flex items-center gap-2 sm:gap-2.5">
-            {/* Gmail Monitor Button */}
+          <div className="flex items-center gap-2">
             {onOpenGmailModal && (
               <button
                 type="button"
                 onClick={onOpenGmailModal}
-                className={`px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-bold rounded-xl transition border flex items-center gap-1.5 shadow-xs active:scale-95 cursor-pointer ${
+                className={`px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-xl transition border flex items-center gap-1.5 cursor-pointer ${
                   gmailAlertCount > 0
-                    ? 'bg-red-600 hover:bg-red-500 text-white border-red-500 animate-pulse ring-2 ring-red-400 shadow-md shadow-red-600/30'
-                    : isDark
-                      ? 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700'
-                      : 'bg-slate-100 hover:bg-slate-200 text-slate-900 border-slate-200'
+                    ? 'bg-red-600 hover:bg-red-500 text-white border-red-400 animate-pulse'
+                    : isGmailConnected
+                      ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
+                      : isDark
+                        ? 'bg-white/[0.05] hover:bg-white/[0.09] text-slate-200 border-white/10'
+                        : 'bg-slate-100 hover:bg-slate-200 text-slate-900 border-slate-200'
                 }`}
-                title="Monitor de E-mails do Gmail para Remetentes Cadastrados"
+                title="Monitor de E-mails do Gmail"
               >
-                <Mail className={`w-4 h-4 ${gmailAlertCount > 0 ? 'text-white' : 'text-red-600'}`} />
-                <span className="hidden md:inline">Gmail</span>
-                {gmailAlertCount > 0 && (
-                  <span className="bg-white text-red-700 text-[10px] font-black px-1.5 py-0.2 rounded-full">
-                    {gmailAlertCount}
-                  </span>
+                {isGmailConnected && gmailAlertCount === 0 ? (
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                ) : (
+                  <Mail className="w-3.5 h-3.5" />
                 )}
+                <span className="hidden md:inline">
+                  {gmailAlertCount > 0 ? `Alerta (${gmailAlertCount})` : isGmailConnected ? 'Live' : 'Gmail'}
+                </span>
               </button>
             )}
 
-            {/* Catalog Button */}
             <button
+              type="button"
               onClick={onOpenCatalog}
-              className={`px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-bold rounded-xl transition border flex items-center gap-2 cursor-pointer ${
-                isDark 
-                  ? 'bg-slate-800 hover:bg-slate-700 text-amber-300 border-slate-700' 
+              className={`px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-xl transition border flex items-center gap-1.5 cursor-pointer ${
+                isDark
+                  ? 'bg-white/[0.05] hover:bg-white/[0.09] text-amber-300 border-white/10'
                   : 'bg-slate-100 hover:bg-amber-50 text-slate-900 border-slate-200'
               }`}
-              title="Gerenciar Catálogo e Códigos de Peças"
+              title="Catálogo de Peças"
             >
-              <BookMarked className="w-4 h-4 text-amber-500" />
+              <BookMarked className="w-3.5 h-3.5 text-amber-500" />
               <span className="hidden sm:inline">Catálogo</span>
-              <span className={`text-[10px] font-black px-1.5 py-0.5 rounded-full ${
-                isDark ? 'bg-amber-400/20 text-amber-300 border border-amber-400/30' : 'bg-amber-200 text-amber-950'
-              }`}>
-                {catalogCount}
-              </span>
+              <span className="font-mono text-[10px] opacity-75">{catalogCount}</span>
             </button>
 
-            {/* Nomenclature Consultation Button */}
             {onOpenNomenclature && (
               <button
+                type="button"
                 onClick={onOpenNomenclature}
-                className={`px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-bold rounded-xl transition border flex items-center gap-1.5 cursor-pointer ${
-                  isDark 
-                    ? 'bg-slate-800 hover:bg-slate-700 text-blue-300 border-slate-700' 
+                className={`px-2.5 py-1.5 text-xs font-semibold rounded-xl transition border flex items-center gap-1.5 cursor-pointer ${
+                  isDark
+                    ? 'bg-white/[0.05] hover:bg-white/[0.09] text-blue-300 border-white/10'
                     : 'bg-slate-100 hover:bg-blue-50 text-slate-900 border-slate-200'
                 }`}
-                title="Consultar Nomenclaturas Termoprol (Linha T & QC/QF)"
+                title="Nomenclaturas Termoprol"
               >
-                <Sliders className="w-4 h-4 text-blue-600" />
+                <Sliders className="w-3.5 h-3.5 text-blue-500" />
                 <span className="hidden md:inline">Nomenclaturas</span>
               </button>
             )}
 
-            {/* Excel Import button */}
             <input
               type="file"
               ref={fileInputRef}
@@ -225,105 +230,131 @@ export const Header: React.FC<HeaderProps> = ({
               onChange={handleFileChange}
             />
             <button
+              type="button"
               onClick={() => fileInputRef.current?.click()}
-              title="Importar Pedidos a partir de planilha Excel (.xlsx, .xls, .csv)"
-              className="px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl transition shadow-xs flex items-center gap-1.5 cursor-pointer active:scale-95"
+              title="Importar Planilha Excel"
+              className={`px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-xl transition border flex items-center gap-1.5 cursor-pointer ${
+                isDark
+                  ? 'bg-white/[0.05] hover:bg-white/[0.09] text-emerald-300 border-white/10'
+                  : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border-emerald-200'
+              }`}
             >
-              <FileSpreadsheet className="w-4 h-4" />
-              <span className="hidden sm:inline">Importar Excel</span>
+              <FileSpreadsheet className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Importar</span>
             </button>
 
-            {/* Export Dropdown / Menu */}
             <div className="relative group">
               <button
-                className={`px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-bold rounded-xl transition border flex items-center gap-1.5 cursor-pointer ${
-                  isDark 
-                    ? 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700' 
+                type="button"
+                className={`px-2.5 py-1.5 text-xs font-semibold rounded-xl transition border flex items-center gap-1.5 cursor-pointer ${
+                  isDark
+                    ? 'bg-white/[0.05] hover:bg-white/[0.09] text-slate-200 border-white/10'
                     : 'bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-200'
                 }`}
-                title="Exportações e Backups"
+                title="Exportar"
               >
-                <Download className="w-4 h-4 text-slate-500" />
+                <Download className="w-3.5 h-3.5" />
                 <span className="hidden md:inline">Exportar</span>
               </button>
 
-              <div className={`absolute right-0 mt-1 w-56 rounded-2xl shadow-2xl py-1 hidden group-hover:block hover:block z-50 border ${
-                isDark ? 'bg-slate-800 border-slate-700 text-slate-200' : 'bg-white border-slate-200 text-slate-900 shadow-xl'
-              }`}>
+              <div
+                className={`absolute right-0 mt-1 w-56 rounded-xl shadow-2xl py-1 hidden group-hover:block hover:block z-50 border ${
+                  isDark
+                    ? 'bg-[#0D1A36] border-white/15 text-slate-200'
+                    : 'bg-white border-slate-200 text-slate-900'
+                }`}
+              >
                 <button
+                  type="button"
                   onClick={onExportOrdersExcel}
-                  className={`w-full text-left px-4 py-2 text-xs font-bold flex items-center gap-2 cursor-pointer ${
-                    isDark ? 'hover:bg-slate-700 text-slate-200' : 'hover:bg-slate-100 text-slate-900'
-                  }`}
+                  className="w-full text-left px-4 py-2 text-xs font-semibold flex items-center gap-2 hover:bg-blue-500/10 cursor-pointer"
                 >
-                  <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+                  <FileSpreadsheet className="w-4 h-4 text-emerald-500" />
                   <span>Exportar Pedidos (.xlsx)</span>
                 </button>
                 <button
+                  type="button"
                   onClick={onDownloadOrdersTemplate}
-                  className={`w-full text-left px-4 py-2 text-xs font-bold flex items-center gap-2 cursor-pointer ${
-                    isDark ? 'hover:bg-slate-700 text-slate-200' : 'hover:bg-slate-100 text-slate-900'
-                  }`}
+                  className="w-full text-left px-4 py-2 text-xs font-semibold flex items-center gap-2 hover:bg-blue-500/10 cursor-pointer"
                 >
-                  <FileDown className="w-4 h-4 text-blue-600" />
-                  <span>Baixar Modelo Excel (.xlsx)</span>
+                  <FileDown className="w-4 h-4 text-blue-500" />
+                  <span>Baixar Modelo (.xlsx)</span>
                 </button>
-                <div className={`border-t my-1 ${isDark ? 'border-slate-700' : 'border-slate-100'}`} />
                 <button
+                  type="button"
                   onClick={onExportJsonBackup}
-                  className={`w-full text-left px-4 py-2 text-xs font-bold flex items-center gap-2 cursor-pointer ${
-                    isDark ? 'hover:bg-slate-700 text-slate-200' : 'hover:bg-slate-100 text-slate-900'
-                  }`}
+                  className="w-full text-left px-4 py-2 text-xs font-semibold flex items-center gap-2 hover:bg-blue-500/10 cursor-pointer"
                 >
                   <Download className="w-4 h-4 text-amber-500" />
-                  <span>Backup Completo (.json)</span>
+                  <span>Backup (.json)</span>
                 </button>
               </div>
             </div>
 
-            {/* Layout Toggle Button */}
-            {onToggleLayout && (
-              <button
+            {onCycleFont && (
+              <motion.button
                 type="button"
-                onClick={onToggleLayout}
-                className={`px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-bold rounded-xl transition border flex items-center gap-1.5 cursor-pointer ${
-                  isDark 
-                    ? 'bg-slate-800 hover:bg-slate-700 text-blue-300 border-slate-700' 
-                    : 'bg-slate-100 hover:bg-blue-50 text-slate-800 border-slate-200'
-                }`}
-                title="Mudar Layout (Alternar entre Cabeçalho Superior e Barra Lateral ERP)"
-              >
-                <LayoutGrid className="w-4 h-4 text-blue-600" />
-                <span className="hidden lg:inline">Layout: Lateral ERP</span>
-              </button>
-            )}
-
-            {/* High-Contrast Theme Toggle Button */}
-            {onToggleTheme && (
-              <button
-                type="button"
-                onClick={onToggleTheme}
-                className={`px-2.5 py-1.5 text-xs font-black rounded-xl transition border flex items-center gap-1.5 cursor-pointer shadow-xs ${
+                whileHover={{ scale: 1.06 }}
+                whileTap={{ scale: 0.92 }}
+                onClick={onCycleFont}
+                className={`px-2.5 py-2 rounded-xl transition border flex items-center gap-1.5 text-xs font-semibold cursor-pointer ${
                   isDark
-                    ? 'bg-slate-800 hover:bg-slate-700 text-amber-300 border-slate-700'
-                    : 'bg-amber-100 hover:bg-amber-200 text-amber-950 border-amber-300'
+                    ? 'bg-white/[0.05] hover:bg-white/[0.09] text-slate-200 border-white/10'
+                    : 'bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-200'
                 }`}
-                title="Alternar Tema Claro (Escrita Escura) / Escuro"
+                title="Alternar fonte para melhorar leitura"
               >
-                <Sun className={`w-4 h-4 ${isDark ? 'text-amber-400' : 'text-amber-600'}`} />
-                <span className="hidden sm:inline">{isDark ? 'Modo Claro' : 'Layout Claro'}</span>
-              </button>
+                <Type className="w-3.5 h-3.5 text-blue-500" />
+                <span className="hidden lg:inline">
+                  {fontMode === 'dmsans' ? 'DM Sans' : fontMode === 'ibmplex' ? 'IBM Plex' : 'Jakarta'}
+                </span>
+              </motion.button>
             )}
 
-            {/* New Order Button */}
-            <button
+            {onToggleLayout && (
+              <motion.button
+                type="button"
+                whileHover={{ scale: 1.08 }}
+                whileTap={{ scale: 0.92 }}
+                onClick={e => onToggleLayout(e)}
+                className={`p-2 rounded-xl transition border cursor-pointer ${
+                  isDark
+                    ? 'bg-white/[0.05] hover:bg-white/[0.09] text-blue-300 border-white/10'
+                    : 'bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-200'
+                }`}
+                title="Alternar para Barra Lateral Glass"
+              >
+                <LayoutGrid className="w-4 h-4" />
+              </motion.button>
+            )}
+
+            {onToggleTheme && (
+              <motion.button
+                type="button"
+                whileHover={{ scale: 1.08, rotate: 18 }}
+                whileTap={{ scale: 0.9 }}
+                onClick={e => onToggleTheme(e)}
+                className={`p-2 rounded-xl transition border cursor-pointer ${
+                  isDark
+                    ? 'bg-white/[0.05] hover:bg-white/[0.09] text-amber-300 border-white/10'
+                    : 'bg-amber-100 hover:bg-amber-200 text-amber-900 border-amber-300'
+                }`}
+                title={isDark ? 'Ativar Modo Claro (Escrita Escura)' : 'Ativar Glass Escuro'}
+              >
+                {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              </motion.button>
+            )}
+
+            <motion.button
+              type="button"
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.95 }}
               onClick={onOpenNewOrder}
-              className="px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-bold bg-blue-600 hover:bg-blue-500 text-white rounded-xl shadow-sm transition flex items-center gap-1.5 active:scale-95 cursor-pointer"
+              className="px-3.5 py-2 text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white rounded-xl shadow-[0_0_20px_-4px_rgba(37,99,235,0.65)] transition flex items-center gap-1.5 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Novo Pedido</span>
-            </button>
-
+            </motion.button>
           </div>
         </div>
       </div>

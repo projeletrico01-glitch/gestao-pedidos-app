@@ -8,50 +8,69 @@ export function parseExcelDate(val: any): string {
   if (!val) return getRelativeDate(7);
 
   if (typeof val === 'number') {
-    const dateObj = XLSX.SSF.parse_date_code(val);
+    const ssf = XLSX.SSF || (XLSX as any).default?.SSF;
+    const dateObj = ssf?.parse_date_code ? ssf.parse_date_code(val) : null;
     if (dateObj) {
       const y = dateObj.y;
       const m = String(dateObj.m).padStart(2, '0');
       const d = String(dateObj.d).padStart(2, '0');
       return `${y}-${m}-${d}`;
     }
-  }
-
-  const dateStr = String(val).trim();
-  if (dateStr.includes('/')) {
-    const parts = dateStr.split('/');
-    if (parts.length === 3) {
-      const d = parts[0].padStart(2, '0');
-      const m = parts[1].padStart(2, '0');
-      let y = parts[2];
-      if (y.length === 2) y = '20' + y;
-      return `${y}-${m}-${d}`;
+    if (Number.isFinite(val) && val > 0) {
+      const utcMs = Math.round((val - 25569) * 86400 * 1000);
+      const dt = new Date(utcMs);
+      if (!isNaN(dt.getTime())) {
+        return dt.toISOString().slice(0, 10);
+      }
     }
   }
 
-  if (dateStr.includes('-') && dateStr.length === 10) {
-    return dateStr;
+  const dateStr = String(val).trim();
+  const isoMatch = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (isoMatch) {
+    return `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
+  }
+
+  const brMatch = dateStr.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
+  if (brMatch) {
+    const d = brMatch[1].padStart(2, '0');
+    const m = brMatch[2].padStart(2, '0');
+    let y = brMatch[3];
+    if (y.length === 2) y = '20' + y;
+    return `${y}-${m}-${d}`;
   }
 
   return getRelativeDate(7);
 }
 
-// Format YYYY-MM-DD to DD/MM/YYYY
+// Format YYYY-MM-DD (or ISO timestamp) to DD/MM/YYYY
 export function formatDateBR(dateStr: string): string {
   if (!dateStr) return '-';
-  const parts = dateStr.split('-');
-  if (parts.length === 3) {
-    return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  const isoMatch = dateStr.trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (isoMatch) {
+    return `${isoMatch[3]}/${isoMatch[2]}/${isoMatch[1]}`;
   }
   return dateStr;
 }
 
 // Calculate delivery status & remaining days
 export function calculateRemainingDays(deliveryDateStr: string, status?: OrderStatus) {
-  if (!deliveryDateStr) {
+  const isoMatch = (deliveryDateStr || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!isoMatch) {
+    if (status === 'Entregue') {
+      return {
+        days: 0,
+        badgeClass: 'bg-slate-200 text-slate-800 border border-slate-300 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 font-bold',
+        text: 'Entregue',
+        isOverdue: false,
+        isLate: false,
+        isUnder15Days: false,
+        isWarning: false
+      };
+    }
     return {
       days: 0,
-      badgeClass: 'bg-slate-100 text-slate-700 border-slate-200',
+      badgeClass: 'bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
       text: 'Sem data',
       isOverdue: false,
       isLate: false,
@@ -63,9 +82,20 @@ export function calculateRemainingDays(deliveryDateStr: string, status?: OrderSt
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
-  const parts = deliveryDateStr.split('-');
-  const delivery = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+  const delivery = new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]));
   delivery.setHours(0, 0, 0, 0);
+
+  if (isNaN(delivery.getTime())) {
+    return {
+      days: 0,
+      badgeClass: 'bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+      text: 'Sem data',
+      isOverdue: false,
+      isLate: false,
+      isUnder15Days: false,
+      isWarning: false
+    };
+  }
 
   const diffTime = delivery.getTime() - today.getTime();
   const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));

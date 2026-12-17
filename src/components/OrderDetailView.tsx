@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { DropletView } from './DropletMotion';
 import { 
   ArrowLeft, 
   Save, 
@@ -38,18 +40,18 @@ import {
   Square,
   Maximize2,
   Minimize2,
-  Eye
+  RefreshCw
 } from 'lucide-react';
 import { Order, OrderStatus, Environment, Machine, CodeItem, CatalogItem, ExcludedComponentItem } from '../types';
 import { 
   calculateRemainingDays, 
-  getRelativeDate, 
   getOrderTotals,
   readComponentsFromExcel,
   downloadComponentsTemplate,
   ImportedComponentItem
 } from '../utils/excel';
 import { NomenclatureDecoder } from './NomenclatureDecoder';
+import { buildAutoOrderNotes } from '../utils/orderNotes';
 
 export interface PreviewImportItem extends ImportedComponentItem {
   selected: boolean;
@@ -95,6 +97,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
 
   // Focus mode state: when set to an environment ID, that environment occupies full view, hiding the other sections of the order
   const [focusedEnvId, setFocusedEnvId] = useState<string | null>(null);
+  const [autoSyncNotes, setAutoSyncNotes] = useState<boolean>(true);
 
   // Quick Add states for each section
   const [quickMachineCode, setQuickMachineCode] = useState<{ [machineId: string]: string }>({});
@@ -142,6 +145,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
     setHasUnsavedChanges(false);
     setActiveEnvTab(0);
     setFocusedEnvId(null);
+    setAutoSyncNotes(true);
   }, [order.id]);
 
   // Exit focus mode on Escape
@@ -197,6 +201,24 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
     onShowToast(`Pedido ${currentOrder.orderNumber} salvo com sucesso!`, 'success');
   };
 
+  const applyEnvironmentsUpdate = (
+    nextEnvs: Environment[],
+    extraPatch?: Partial<Order>
+  ) => {
+    setCurrentOrder(prev => {
+      const nextOrder: Order = {
+        ...prev,
+        ...(extraPatch || {}),
+        environments: nextEnvs
+      };
+      if (autoSyncNotes) {
+        nextOrder.notes = buildAutoOrderNotes(nextEnvs);
+      }
+      return nextOrder;
+    });
+    setHasUnsavedChanges(true);
+  };
+
   // Environment operations
   const handleAddEnvironment = () => {
     const newIdx = currentOrder.environments?.length || 0;
@@ -220,12 +242,8 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
       accessories: [{ code: '', name: '', quantity: 1 }]
     };
 
-    setCurrentOrder(prev => ({
-      ...prev,
-      environments: [...(prev.environments || []), newEnv]
-    }));
+    applyEnvironmentsUpdate([...(currentOrder.environments || []), newEnv]);
     setActiveEnvTab(newIdx);
-    setHasUnsavedChanges(true);
   };
 
   const handleDuplicateEnvironment = (envIdx: number) => {
@@ -245,9 +263,8 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
     const updated = [...currentOrder.environments];
     updated.splice(envIdx + 1, 0, clonedEnv);
 
-    setCurrentOrder(prev => ({ ...prev, environments: updated }));
+    applyEnvironmentsUpdate(updated);
     setActiveEnvTab(envIdx + 1);
-    setHasUnsavedChanges(true);
     onShowToast('Ambiente duplicado com sucesso!', 'info');
   };
 
@@ -262,13 +279,16 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
     const { index, name } = envToDelete;
     const updated = [...(currentOrder.environments || [])];
     if (index >= 0 && index < updated.length) {
+      const deletedEnv = updated[index];
       updated.splice(index, 1);
-      setCurrentOrder(prev => ({ ...prev, environments: updated }));
+      if (focusedEnvId && (focusedEnvId === deletedEnv?.id || updated.length === 0)) {
+        setFocusedEnvId(null);
+      }
+      applyEnvironmentsUpdate(updated);
       setActiveEnvTab(prev => {
         if (updated.length === 0) return 0;
         return Math.min(prev, updated.length - 1);
       });
-      setHasUnsavedChanges(true);
       onShowToast(`Ambiente "${name}" excluído com sucesso!`, 'info');
     }
     setEnvToDelete(null);
@@ -276,9 +296,8 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
 
   const handleUpdateEnvName = (envIdx: number, val: string) => {
     const updated = [...currentOrder.environments];
-    updated[envIdx].name = val;
-    setCurrentOrder(prev => ({ ...prev, environments: updated }));
-    setHasUnsavedChanges(true);
+    updated[envIdx] = { ...updated[envIdx], name: val };
+    applyEnvironmentsUpdate(updated);
   };
 
   const handleUpdateEnvField = (
@@ -287,56 +306,60 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
     val: string
   ) => {
     const updated = [...currentOrder.environments];
-    (updated[envIdx] as any)[field] = val;
+    const envCopy: Environment = { ...updated[envIdx], [field]: val };
+    let extraPatch: Partial<Order> | undefined;
 
     // Auto-detect parameters if typing/pasting nomenclature code
     if (field === 'machineModelCode' && val.trim()) {
       const decoded = decodeMachineNomenclature(val);
-      if (decoded.detectedOperatingTemp && !updated[envIdx].operatingTemperature) {
-        updated[envIdx].operatingTemperature = decoded.detectedOperatingTemp;
+      if (decoded.detectedOperatingTemp && !envCopy.operatingTemperature) {
+        envCopy.operatingTemperature = decoded.detectedOperatingTemp;
       }
-      if (decoded.detectedDistance && !updated[envIdx].evaporatorDistance) {
-        updated[envIdx].evaporatorDistance = decoded.detectedDistance;
+      if (decoded.detectedDistance && !envCopy.evaporatorDistance) {
+        envCopy.evaporatorDistance = decoded.detectedDistance;
       }
       if (decoded.detectedSupervisory && currentOrder.supervisory !== 'SIM') {
-        setCurrentOrder(prev => ({ ...prev, supervisory: 'SIM' }));
+        extraPatch = { supervisory: 'SIM' };
       }
     } else if (field === 'panelModelCode' && val.trim()) {
       const decoded = decodePanelNomenclature(val);
       if (decoded.detectedSupervisory && currentOrder.supervisory !== 'SIM') {
-        setCurrentOrder(prev => ({ ...prev, supervisory: 'SIM' }));
+        extraPatch = { supervisory: 'SIM' };
       }
     }
 
-    setCurrentOrder(prev => ({ ...prev, environments: updated }));
-    setHasUnsavedChanges(true);
+    updated[envIdx] = envCopy;
+    applyEnvironmentsUpdate(updated, extraPatch);
   };
 
   const handleApplyMachineNomenclature = (envIdx: number, code: string, decoded: NomenclatureResult) => {
     const updated = [...currentOrder.environments];
     const env = updated[envIdx];
     if (!env) return;
-    env.machineModelCode = code;
+    const envCopy: Environment = {
+      ...env,
+      machineModelCode: code,
+      machines: (env.machines || []).map((m, idx) => {
+        if (idx === 0 && (!m.name || m.name.startsWith('Ambiente') || m.name.startsWith('Máquina'))) {
+          return { ...m, name: code };
+        }
+        return m;
+      })
+    };
 
-    // If machine name is empty or default, suggest friendly name
-    if (env.machines && env.machines.length > 0 && (!env.machines[0].name || env.machines[0].name.startsWith('Ambiente') || env.machines[0].name.startsWith('Máquina'))) {
-      const typeSeg = decoded.segments.find(s => s.key === 'CFG_003');
-      const modelSeg = decoded.segments.find(s => s.key === 'CFG_004');
-      env.machines[0].name = `${typeSeg?.description || 'Equipamento'} ${modelSeg?.description || code}`.trim();
+    if (decoded.detectedOperatingTemp && !envCopy.operatingTemperature) {
+      envCopy.operatingTemperature = decoded.detectedOperatingTemp;
     }
+    if (decoded.detectedDistance && !envCopy.evaporatorDistance) {
+      envCopy.evaporatorDistance = decoded.detectedDistance;
+    }
+    const extraPatch: Partial<Order> | undefined =
+      decoded.detectedSupervisory && currentOrder.supervisory !== 'SIM'
+        ? { supervisory: 'SIM' }
+        : undefined;
 
-    if (decoded.detectedOperatingTemp && !env.operatingTemperature) {
-      env.operatingTemperature = decoded.detectedOperatingTemp;
-    }
-    if (decoded.detectedDistance && !env.evaporatorDistance) {
-      env.evaporatorDistance = decoded.detectedDistance;
-    }
-    if (decoded.detectedSupervisory && currentOrder.supervisory !== 'SIM') {
-      setCurrentOrder(prev => ({ ...prev, supervisory: 'SIM' }));
-    }
-
-    setCurrentOrder(prev => ({ ...prev, environments: updated }));
-    setHasUnsavedChanges(true);
+    updated[envIdx] = envCopy;
+    applyEnvironmentsUpdate(updated, extraPatch);
     onShowToast(`Nomenclatura da máquina [${code}] aplicada com sucesso!`, 'success');
   };
 
@@ -344,49 +367,60 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
     const updated = [...currentOrder.environments];
     const env = updated[envIdx];
     if (!env) return;
-    env.panelModelCode = code;
+    const panelDesc =
+      !env.panel?.description || env.panel.description.startsWith('Quadro de comando não especificado')
+        ? `${decoded.typeName} - ${code}`
+        : env.panel.description;
+    const envCopy: Environment = {
+      ...env,
+      panelModelCode: code,
+      panel: {
+        description: panelDesc,
+        items: env.panel?.items || []
+      }
+    };
 
-    // Auto-update panel description if empty
-    if (!env.panel?.description || env.panel.description.startsWith('Quadro de comando não especificado')) {
-      env.panel = env.panel || { description: '', items: [] };
-      env.panel.description = `${decoded.typeName} - ${code}`;
-    }
+    const extraPatch: Partial<Order> | undefined =
+      decoded.detectedSupervisory && currentOrder.supervisory !== 'SIM'
+        ? { supervisory: 'SIM' }
+        : undefined;
 
-    if (decoded.detectedSupervisory && currentOrder.supervisory !== 'SIM') {
-      setCurrentOrder(prev => ({ ...prev, supervisory: 'SIM' }));
-    }
-
-    setCurrentOrder(prev => ({ ...prev, environments: updated }));
-    setHasUnsavedChanges(true);
+    updated[envIdx] = envCopy;
+    applyEnvironmentsUpdate(updated, extraPatch);
     onShowToast(`Nomenclatura do quadro [${code}] aplicada com sucesso!`, 'success');
   };
 
   // Machine operations
   const handleAddMachine = (envIdx: number) => {
     const updated = [...currentOrder.environments];
-    if (!updated[envIdx].machines) updated[envIdx].machines = [];
-    updated[envIdx].machines.push({
-      id: 'm-' + Date.now(),
-      name: '',
-      quantity: 1,
-      items: [{ code: '', name: '', quantity: 1 }]
-    });
-    setCurrentOrder(prev => ({ ...prev, environments: updated }));
-    setHasUnsavedChanges(true);
+    const env = updated[envIdx];
+    const nextMachines = [
+      ...(env.machines || []),
+      {
+        id: 'm-' + Date.now(),
+        name: '',
+        quantity: 1,
+        items: [{ code: '', name: '', quantity: 1 }]
+      }
+    ];
+    updated[envIdx] = { ...env, machines: nextMachines };
+    applyEnvironmentsUpdate(updated);
   };
 
   const handleRemoveMachine = (envIdx: number, mIdx: number) => {
     const updated = [...currentOrder.environments];
-    updated[envIdx].machines.splice(mIdx, 1);
-    setCurrentOrder(prev => ({ ...prev, environments: updated }));
-    setHasUnsavedChanges(true);
+    const nextMachines = [...(updated[envIdx].machines || [])];
+    nextMachines.splice(mIdx, 1);
+    updated[envIdx] = { ...updated[envIdx], machines: nextMachines };
+    applyEnvironmentsUpdate(updated);
   };
 
   const handleUpdateMachine = (envIdx: number, mIdx: number, field: keyof Machine, val: any) => {
     const updated = [...currentOrder.environments];
-    (updated[envIdx].machines[mIdx] as any)[field] = val;
-    setCurrentOrder(prev => ({ ...prev, environments: updated }));
-    setHasUnsavedChanges(true);
+    const nextMachines = [...(updated[envIdx].machines || [])];
+    nextMachines[mIdx] = { ...nextMachines[mIdx], [field]: val };
+    updated[envIdx] = { ...updated[envIdx], machines: nextMachines };
+    applyEnvironmentsUpdate(updated);
   };
 
   // Machine Items (Components) operations
@@ -752,10 +786,12 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
   // Panel operations
   const handleUpdatePanelDesc = (envIdx: number, desc: string) => {
     const updated = [...currentOrder.environments];
-    if (!updated[envIdx].panel) updated[envIdx].panel = { description: '', items: [] };
-    updated[envIdx].panel.description = desc;
-    setCurrentOrder(prev => ({ ...prev, environments: updated }));
-    setHasUnsavedChanges(true);
+    const currentPanel = updated[envIdx].panel || { description: '', items: [] };
+    updated[envIdx] = {
+      ...updated[envIdx],
+      panel: { ...currentPanel, description: desc }
+    };
+    applyEnvironmentsUpdate(updated);
   };
 
   const handleAddPanelItem = (envIdx: number, defaultQty: number = 1) => {
@@ -882,10 +918,9 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
   // Accessories operations
   const handleAddAccessory = (envIdx: number, defaultQty: number = 1) => {
     const updated = [...currentOrder.environments];
-    if (!updated[envIdx].accessories) updated[envIdx].accessories = [];
-    updated[envIdx].accessories.push({ code: '', name: '', quantity: defaultQty });
-    setCurrentOrder(prev => ({ ...prev, environments: updated }));
-    setHasUnsavedChanges(true);
+    const nextAcc = [...(updated[envIdx].accessories || []), { code: '', name: '', quantity: defaultQty }];
+    updated[envIdx] = { ...updated[envIdx], accessories: nextAcc };
+    applyEnvironmentsUpdate(updated);
   };
 
   const handleQuickAddAccessory = (envIdx: number, envId: string) => {
@@ -909,15 +944,17 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
     }
 
     const updated = [...currentOrder.environments];
-    if (!updated[envIdx].accessories) updated[envIdx].accessories = [];
-    updated[envIdx].accessories.push({
-      code: upperCode,
-      name: name,
-      quantity: Math.max(1, qty)
-    });
+    const nextAcc = [
+      ...(updated[envIdx].accessories || []),
+      {
+        code: upperCode,
+        name: name,
+        quantity: Math.max(1, qty)
+      }
+    ];
+    updated[envIdx] = { ...updated[envIdx], accessories: nextAcc };
 
-    setCurrentOrder(prev => ({ ...prev, environments: updated }));
-    setHasUnsavedChanges(true);
+    applyEnvironmentsUpdate(updated);
     setQuickAccCode(prev => ({ ...prev, [envId]: '' }));
     setQuickAccQty(prev => ({ ...prev, [envId]: 1 }));
     onShowToast(`Adicionado aos Acessórios: ${qty}x [${upperCode}] ${name || 'item'}`, 'success');
@@ -928,7 +965,9 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
     const item = updated[envIdx].accessories?.[aIdx];
     if (!item) return;
 
-    updated[envIdx].accessories.splice(aIdx, 1);
+    const nextAcc = [...(updated[envIdx].accessories || [])];
+    nextAcc.splice(aIdx, 1);
+    updated[envIdx] = { ...updated[envIdx], accessories: nextAcc };
 
     const code = item.code?.trim().toUpperCase();
     const name = item.name?.trim();
@@ -960,8 +999,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
       }
     }
 
-    setCurrentOrder(prev => ({ ...prev, environments: updated, excludedComponents: newExcluded }));
-    setHasUnsavedChanges(true);
+    applyEnvironmentsUpdate(updated, { excludedComponents: newExcluded });
     onShowToast(
       code ? `Acessório [${code}] excluído e salvo na memória de bloqueados.` : 'Acessório excluído.',
       'info'
@@ -970,31 +1008,33 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
 
   const handleAccessoryCodeChange = (envIdx: number, aIdx: number, rawCode: string) => {
     const updated = [...currentOrder.environments];
-    const item = updated[envIdx].accessories[aIdx];
+    const nextAcc = [...(updated[envIdx].accessories || [])];
     const upperCode = rawCode.toUpperCase();
-    item.code = upperCode;
-
     const autoName = lookupNameByCode(upperCode);
-    if (autoName) {
-      item.name = autoName;
-    }
+    nextAcc[aIdx] = {
+      ...nextAcc[aIdx],
+      code: upperCode,
+      ...(autoName ? { name: autoName } : {})
+    };
+    updated[envIdx] = { ...updated[envIdx], accessories: nextAcc };
 
-    setCurrentOrder(prev => ({ ...prev, environments: updated }));
-    setHasUnsavedChanges(true);
+    applyEnvironmentsUpdate(updated);
   };
 
   const handleAccessoryNameChange = (envIdx: number, aIdx: number, name: string) => {
     const updated = [...currentOrder.environments];
-    updated[envIdx].accessories[aIdx].name = name;
-    setCurrentOrder(prev => ({ ...prev, environments: updated }));
-    setHasUnsavedChanges(true);
+    const nextAcc = [...(updated[envIdx].accessories || [])];
+    nextAcc[aIdx] = { ...nextAcc[aIdx], name };
+    updated[envIdx] = { ...updated[envIdx], accessories: nextAcc };
+    applyEnvironmentsUpdate(updated);
   };
 
   const handleAccessoryQtyChange = (envIdx: number, aIdx: number, qty: number) => {
     const updated = [...currentOrder.environments];
-    updated[envIdx].accessories[aIdx].quantity = Math.max(1, qty || 1);
-    setCurrentOrder(prev => ({ ...prev, environments: updated }));
-    setHasUnsavedChanges(true);
+    const nextAcc = [...(updated[envIdx].accessories || [])];
+    nextAcc[aIdx] = { ...nextAcc[aIdx], quantity: Math.max(1, qty || 1) };
+    updated[envIdx] = { ...updated[envIdx], accessories: nextAcc };
+    applyEnvironmentsUpdate(updated);
   };
 
   // Quick save item into catalog if it's new
@@ -1010,80 +1050,97 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
     <div className="space-y-6">
       
       {/* Top Action Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-slate-200 shadow-sm no-print sticky top-16 z-20">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 glass-surface p-4 rounded-2xl no-print sticky top-16 z-20">
         <div className="flex items-center gap-3">
-          <button
+          <motion.button
+            whileHover={{ scale: 1.06, x: -2 }}
+            whileTap={{ scale: 0.94 }}
             type="button"
             onClick={handleBack}
-            className="p-2 hover:bg-slate-100 rounded-xl text-slate-600 transition flex items-center justify-center border border-slate-200"
+            className="p-2 hover:bg-slate-100 dark:hover:bg-white/[0.08] rounded-xl text-slate-700 dark:text-slate-200 transition flex items-center justify-center border border-slate-200 dark:border-white/10 cursor-pointer"
             title="Voltar para a Lista de Pedidos"
           >
             <ArrowLeft className="w-5 h-5" />
-          </button>
+          </motion.button>
           <div>
-            <div className="flex items-center gap-2.5">
-              <h2 className="text-xl font-bold text-slate-900 tracking-tight">
-                Pedido {currentOrder.orderNumber}
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h2 className="text-xl font-bold text-slate-950 dark:text-white tracking-tight">
+                Pedido <span className="font-mono text-blue-700 dark:text-blue-300">{currentOrder.orderNumber}</span>
               </h2>
               <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${remaining.badgeClass}`}>
                 {currentOrder.status} ({remaining.text})
               </span>
               {hasUnsavedChanges ? (
-                <span className="text-[11px] font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200 flex items-center gap-1">
-                  ● Salvando...
+                <span className="text-[11px] font-medium text-amber-800 dark:text-amber-300 bg-amber-100 dark:bg-amber-500/15 px-2.5 py-0.5 rounded-full border border-amber-300 dark:border-amber-400/30 flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping" />
+                  Salvando...
                 </span>
               ) : (
-                <span className="text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 flex items-center gap-1">
-                  <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                <span className="text-[11px] font-medium text-emerald-800 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-500/15 px-2.5 py-0.5 rounded-full border border-emerald-300 dark:border-emerald-400/30 flex items-center gap-1.5">
+                  <motion.span
+                    initial={{ scale: 0.7 }}
+                    animate={{ scale: 1 }}
+                    transition={{ type: 'spring', stiffness: 400, damping: 18 }}
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                  </motion.span>
                   Sincronizado com a tabela
                 </span>
               )}
             </div>
-            <p className="text-xs text-slate-500 font-medium">
-              Cliente: {currentOrder.customer || 'Não informado'}
+            <p className="text-xs text-slate-600 dark:text-slate-400 font-medium mt-0.5">
+              Cliente: <span className="text-slate-900 dark:text-slate-200 font-semibold">{currentOrder.customer || 'Não informado'}</span>
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
+          <motion.button
+            whileHover={{ y: -1 }}
+            whileTap={{ scale: 0.96 }}
             type="button"
             onClick={() => setIsNomenclatureModalOpen(true)}
-            className="px-3 py-2 text-xs font-semibold bg-blue-50 hover:bg-blue-100 text-blue-900 rounded-xl border border-blue-200 transition flex items-center gap-1.5 shadow-xs"
+            className="px-3 py-2 text-xs font-semibold bg-blue-50 hover:bg-blue-100 dark:bg-blue-500/15 dark:hover:bg-blue-500/25 text-blue-900 dark:text-blue-200 rounded-xl border border-blue-200 dark:border-blue-400/30 transition flex items-center gap-1.5 shadow-xs cursor-pointer group"
             title="Abrir Decodificador de Nomenclaturas Termoprol (Linha T & QC/QF)"
           >
-            <Sliders className="w-4 h-4 text-blue-600" />
+            <Sliders className="w-4 h-4 text-blue-600 dark:text-blue-300 group-hover:rotate-12 transition-transform" />
             <span>Nomenclaturas (Linha T & QC)</span>
-          </button>
+          </motion.button>
 
-          <button
+          <motion.button
+            whileHover={{ y: -1 }}
+            whileTap={{ scale: 0.96 }}
             type="button"
             onClick={onOpenCatalog}
-            className="px-3 py-2 text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-900 rounded-xl border border-amber-200 transition flex items-center gap-1.5 shadow-xs"
+            className="px-3 py-2 text-xs font-semibold bg-amber-50 hover:bg-amber-100 dark:bg-amber-500/15 dark:hover:bg-amber-500/25 text-amber-900 dark:text-amber-200 rounded-xl border border-amber-200 dark:border-amber-400/30 transition flex items-center gap-1.5 shadow-xs cursor-pointer group"
             title="Abrir Catálogo / Códigos"
           >
-            <BookMarked className="w-4 h-4 text-amber-600" />
+            <BookMarked className="w-4 h-4 text-amber-600 dark:text-amber-300 group-hover:scale-110 transition-transform" />
             <span>Ver Catálogo</span>
-          </button>
+          </motion.button>
 
-          <button
+          <motion.button
+            whileHover={{ y: -1 }}
+            whileTap={{ scale: 0.96 }}
             type="button"
             onClick={() => {
               setBlockedMemoryList(getBlockedMemory());
               setIsExcludedModalOpen(true);
             }}
-            className={`px-3 py-2 text-xs font-semibold rounded-xl border transition flex items-center gap-1.5 shadow-xs ${
+            className={`px-3 py-2 text-xs font-semibold rounded-xl border transition flex items-center gap-1.5 shadow-xs cursor-pointer group ${
               blockedMemoryList.length > 0 || (currentOrder.excludedComponents || []).length > 0
-                ? 'bg-rose-50 hover:bg-rose-100 text-rose-900 border-rose-300 font-bold'
-                : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
+                ? 'bg-rose-50 hover:bg-rose-100 dark:bg-rose-500/15 dark:hover:bg-rose-500/25 text-rose-900 dark:text-rose-200 border-rose-300 dark:border-rose-400/35 font-bold'
+                : 'bg-slate-50 hover:bg-slate-100 dark:bg-white/[0.06] dark:hover:bg-white/[0.1] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-white/10'
             }`}
             title="Abrir a Memória de Itens Bloqueados (impede que itens excluídos sejam importados ou acrescentados em outras listas)"
           >
-            <Ban className="w-4 h-4 text-rose-600" />
+            <Ban className="w-4 h-4 text-rose-600 dark:text-rose-400 group-hover:rotate-12 transition-transform" />
             <span>Memória Bloqueados ({Math.max(blockedMemoryList.length, (currentOrder.excludedComponents || []).length)})</span>
-          </button>
+          </motion.button>
 
-          <button
+          <motion.button
+            whileHover={{ y: -1 }}
+            whileTap={{ scale: 0.96 }}
             type="button"
             onClick={() => {
               if (onPrintOrder) {
@@ -1092,164 +1149,213 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                 window.print();
               }
             }}
-            className="px-3.5 py-2 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition flex items-center gap-1.5 shadow-xs border border-slate-200"
+            className="px-3.5 py-2 text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/[0.12] text-slate-800 dark:text-slate-200 rounded-xl transition flex items-center gap-1.5 shadow-xs border border-slate-200 dark:border-white/10 cursor-pointer group"
             title="Imprimir Ficha de Confecção / PDF"
           >
-            <Printer className="w-4 h-4 text-slate-600" />
+            <Printer className="w-4 h-4 text-slate-600 dark:text-slate-300 group-hover:-translate-y-0.5 transition-transform" />
             <span>Imprimir / PDF</span>
-          </button>
+          </motion.button>
 
-          <button
+          <motion.button
+            whileHover={{ scale: 1.03 }}
+            whileTap={{ scale: 0.95 }}
             type="button"
             onClick={handleSave}
-            className="px-4 py-2 text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white rounded-xl shadow-sm shadow-blue-500/20 transition flex items-center gap-1.5 active:scale-95"
+            className="px-4 py-2 text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white rounded-xl shadow-[0_0_22px_-4px_rgba(37,99,235,0.65)] transition flex items-center gap-1.5 cursor-pointer group"
           >
-            <Save className="w-4 h-4" />
+            <Save className="w-4 h-4 group-hover:scale-110 transition-transform" />
             <span>Salvar Alterações</span>
-          </button>
+          </motion.button>
         </div>
       </div>
 
       {/* General Information & Order Configuration Card (Hidden in Focus Mode) */}
       {!focusedEnvId && (
-        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4 no-print">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 border-b border-slate-100 pb-2">
-            <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
-              <SlidersHorizontal className="w-4 h-4 text-blue-600" />
+        <div className="glass-surface p-5 sm:p-6 rounded-2xl space-y-4 no-print">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 border-b border-slate-200/75 dark:border-white/[0.08] pb-2.5">
+            <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
+              <motion.span
+                animate={{ rotate: [0, 8, -8, 0] }}
+                transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
+              >
+                <SlidersHorizontal className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+              </motion.span>
               <span>Configurações Gerais do Pedido</span>
             </h3>
-          <span className="text-[11px] text-slate-500 font-medium">
-            Parâmetros principais, integração AppSheet e sistema supervisório
-          </span>
-        </div>
+            <span className="text-[11px] text-slate-600 dark:text-slate-400 font-medium">
+              Parâmetros principais, integração AppSheet e sistema supervisório
+            </span>
+          </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+            <div>
+              <label className="block text-xs font-bold text-slate-900 dark:text-slate-200 mb-1">
+                Pedido de Venda *
+              </label>
+              <input
+                type="text"
+                required
+                value={currentOrder.orderNumber}
+                onChange={e => handleFieldChange('orderNumber', e.target.value)}
+                className="w-full border border-slate-300 dark:border-white/15 rounded-lg p-2 text-sm font-mono font-bold text-blue-700 dark:text-blue-300 bg-white dark:bg-[#08132B]/90 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-900 dark:text-slate-200 mb-1">
+                Cliente / Razão Social *
+              </label>
+              <input
+                type="text"
+                required
+                value={currentOrder.customer}
+                onChange={e => handleFieldChange('customer', e.target.value)}
+                className="w-full border border-slate-300 dark:border-white/15 rounded-lg p-2 text-sm font-semibold text-slate-950 dark:text-white bg-white dark:bg-[#08132B]/90 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="flex items-center justify-between text-xs font-bold text-slate-900 dark:text-slate-200 mb-1">
+                <span>AppSheet</span>
+                <span className="text-[10px] font-normal text-slate-500 dark:text-slate-400">Controle</span>
+              </label>
+              <div className="grid grid-cols-2 p-1 rounded-lg border border-slate-300 dark:border-white/15 bg-slate-100/90 dark:bg-[#08132B]/90 gap-1">
+                {(['SIM', 'NÃO'] as const).map(val => {
+                  const active = currentOrder.appSheet === val;
+                  return (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => handleFieldChange('appSheet', val)}
+                      className={`py-1.5 rounded-md text-xs font-bold transition cursor-pointer ${
+                        active
+                          ? val === 'SIM'
+                            ? 'bg-blue-600 text-white shadow-xs'
+                            : 'bg-white dark:bg-white/[0.14] text-slate-900 dark:text-white shadow-xs'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                      }`}
+                    >
+                      {val}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div>
+              <label className="flex items-center justify-between text-xs font-bold text-slate-900 dark:text-slate-200 mb-1">
+                <span className="flex items-center gap-1">
+                  <Radio className={`w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400 ${currentOrder.supervisory === 'SIM' ? 'animate-pulse' : ''}`} />
+                  Supervisório
+                </span>
+                <span className="text-[10px] font-normal text-slate-500 dark:text-slate-400">Controle</span>
+              </label>
+              <div className="grid grid-cols-2 p-1 rounded-lg border border-slate-300 dark:border-white/15 bg-slate-100/90 dark:bg-[#08132B]/90 gap-1">
+                {(['SIM', 'NÃO'] as const).map(val => {
+                  const active = (currentOrder.supervisory || 'NÃO') === val;
+                  return (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => handleFieldChange('supervisory', val)}
+                      className={`py-1.5 rounded-md text-xs font-bold transition cursor-pointer ${
+                        active
+                          ? val === 'SIM'
+                            ? 'bg-cyan-600 text-white shadow-xs'
+                            : 'bg-white dark:bg-white/[0.14] text-slate-900 dark:text-white shadow-xs'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                      }`}
+                    >
+                      {val}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-900 dark:text-slate-200 mb-1">
+                Status do Pedido
+              </label>
+              <select
+                value={currentOrder.status === 'Pronto' ? 'Em Andamento' : currentOrder.status}
+                onChange={e => handleFieldChange('status', e.target.value as OrderStatus)}
+                className="w-full border border-slate-300 dark:border-white/15 rounded-lg p-2 text-sm bg-white dark:bg-[#08132B]/90 font-bold text-slate-950 dark:text-white focus:ring-2 focus:ring-blue-500 focus:outline-none"
+              >
+                <option value="Pendente" className="bg-white dark:bg-[#0B1733] text-red-900 dark:text-red-200 font-bold">🔴 Pendente</option>
+                <option value="Em Andamento" className="bg-white dark:bg-[#0B1733] text-amber-900 dark:text-amber-200 font-bold">🟡 Em Andamento</option>
+                <option value="Entregue" className="bg-white dark:bg-[#0B1733] text-emerald-900 dark:text-emerald-200 font-bold">🟢 Entregue</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="flex items-center gap-1 text-xs font-bold text-slate-900 dark:text-slate-200 mb-1">
+                <Calendar className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+                Data de Entrega *
+              </label>
+              <input
+                type="date"
+                required
+                value={currentOrder.deliveryDate}
+                onChange={e => handleFieldChange('deliveryDate', e.target.value)}
+                className="w-full border border-slate-300 dark:border-white/15 rounded-lg p-1.5 text-sm font-mono font-bold text-slate-950 dark:text-white bg-white dark:bg-[#08132B]/90 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
           <div>
-            <label className="block text-xs font-bold text-slate-900 mb-1">
-              Pedido de Venda *
-            </label>
-            <input
-              type="text"
-              required
-              value={currentOrder.orderNumber}
-              onChange={e => handleFieldChange('orderNumber', e.target.value)}
-              className="w-full border border-slate-300 rounded-lg p-2 text-sm font-black text-blue-700 bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+              <label className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                Observações Gerais &amp; Resumo Automático por Ambiente
+              </label>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !autoSyncNotes;
+                    setAutoSyncNotes(next);
+                    if (next) {
+                      const generated = buildAutoOrderNotes(currentOrder.environments || []);
+                      handleFieldChange('notes', generated);
+                      onShowToast('Observações Gerais preenchidas automaticamente pelos ambientes!', 'success');
+                    }
+                  }}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer ${
+                    autoSyncNotes
+                      ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border-emerald-200 dark:border-emerald-400/30'
+                      : 'bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-400 border-slate-200 dark:border-white/10'
+                  }`}
+                >
+                  {autoSyncNotes ? 'Preenchimento Auto: Ativo' : 'Preenchimento Auto: Manual'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const generated = buildAutoOrderNotes(currentOrder.environments || []);
+                    setAutoSyncNotes(true);
+                    handleFieldChange('notes', generated);
+                    onShowToast('Resumo atualizado com base nos ambientes!', 'info');
+                  }}
+                  className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-blue-50 hover:bg-blue-100 dark:bg-blue-500/15 dark:hover:bg-blue-500/25 text-blue-700 dark:text-blue-200 border border-blue-200 dark:border-blue-400/30 transition flex items-center gap-1 cursor-pointer"
+                  title="Gerar linhas AMB:01, máquinas, quadros e acessórios automaticamente"
+                >
+                  <RefreshCw className="w-3 h-3" />
+                  <span>Gerar dos Ambientes</span>
+                </button>
+              </div>
+            </div>
+            <textarea
+              rows={3}
+              value={currentOrder.notes || ''}
+              onChange={e => {
+                setAutoSyncNotes(false);
+                handleFieldChange('notes', e.target.value);
+              }}
+              placeholder={'AMB:01 4XMTU750P00M3B0G2P0P5 - QC-QC00501300000\nAMB:02 2X... - QC-... - ACESSÓRIOS: ...'}
+              className="w-full border border-slate-300 dark:border-white/15 rounded-xl p-2.5 text-xs font-mono leading-relaxed text-slate-900 dark:text-white bg-white dark:bg-[#08132B]/90 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:ring-2 focus:ring-blue-500 focus:outline-none"
             />
           </div>
-
-          <div>
-            <label className="block text-xs font-bold text-slate-900 mb-1">
-              Cliente / Razão Social *
-            </label>
-            <input
-              type="text"
-              required
-              value={currentOrder.customer}
-              onChange={e => handleFieldChange('customer', e.target.value)}
-              className="w-full border border-slate-300 rounded-lg p-2 text-sm font-bold text-slate-950 bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-slate-900 mb-1">
-              AppSheet
-            </label>
-            <select
-              value={currentOrder.appSheet}
-              onChange={e => handleFieldChange('appSheet', e.target.value as 'SIM' | 'NÃO')}
-              className="w-full border border-slate-300 rounded-lg p-2 text-sm bg-white font-bold text-slate-950 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-            >
-              <option value="SIM">SIM (Integrado)</option>
-              <option value="NÃO">NÃO (Convencional)</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-slate-900 mb-1 flex items-center justify-between">
-              <span className="flex items-center gap-1">
-                <Radio className="w-3.5 h-3.5 text-cyan-600" />
-                Supervisório
-              </span>
-              <span className={`text-[10px] font-black px-1.5 py-0.2 rounded ${
-                currentOrder.supervisory === 'SIM'
-                  ? 'bg-cyan-100 text-cyan-900 border border-cyan-300'
-                  : 'bg-slate-100 text-slate-700'
-              }`}>
-                {currentOrder.supervisory === 'SIM' ? 'ATIVO' : 'NÃO'}
-              </span>
-            </label>
-            <select
-              value={currentOrder.supervisory || 'NÃO'}
-              onChange={e => handleFieldChange('supervisory', e.target.value as 'SIM' | 'NÃO')}
-              className={`w-full border rounded-lg p-2 text-sm font-bold focus:ring-2 focus:ring-cyan-500 focus:outline-none transition ${
-                currentOrder.supervisory === 'SIM'
-                  ? 'border-cyan-400 bg-cyan-50 text-cyan-950 font-black'
-                  : 'border-slate-300 bg-white text-slate-950'
-              }`}
-            >
-              <option value="SIM">SIM (Com Supervisório)</option>
-              <option value="NÃO">NÃO (Sem Supervisório)</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-slate-900 mb-1">
-              Status do Pedido
-            </label>
-            <select
-              value={currentOrder.status === 'Pronto' ? 'Em Andamento' : currentOrder.status}
-              onChange={e => handleFieldChange('status', e.target.value as OrderStatus)}
-              className="w-full border border-slate-300 rounded-lg p-2 text-sm bg-white font-black text-slate-950 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-            >
-              <option value="Pendente" className="text-red-900 font-bold">🔴 Pendente</option>
-              <option value="Em Andamento" className="text-amber-900 font-bold">🟡 Em Andamento</option>
-              <option value="Entregue" className="text-emerald-900 font-bold">🟢 Entregue</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-slate-900 mb-1 flex items-center gap-1">
-              <Calendar className="w-3.5 h-3.5 text-blue-600" />
-              Data de Entrega *
-            </label>
-            <input
-              type="date"
-              required
-              value={currentOrder.deliveryDate}
-              onChange={e => handleFieldChange('deliveryDate', e.target.value)}
-              className="w-full border border-slate-300 rounded-lg p-1.5 text-sm font-bold text-slate-950 bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"
-            />
-          </div>
         </div>
-
-        {/* Date presets */}
-        <div className="flex items-center gap-2 text-xs text-slate-500">
-          <span className="font-medium">Ajuste de prazo rápido:</span>
-          {[3, 7, 15, 30].map(days => (
-            <button
-              key={days}
-              type="button"
-              onClick={() => handleFieldChange('deliveryDate', getRelativeDate(days))}
-              className="px-2 py-0.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded transition font-medium text-[11px]"
-            >
-              +{days} dias ({getRelativeDate(days).split('-').reverse().join('/')})
-            </button>
-          ))}
-        </div>
-
-        <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1">
-            Observações Gerais & Instruções Especiais
-          </label>
-          <textarea
-            rows={2}
-            value={currentOrder.notes || ''}
-            onChange={e => handleFieldChange('notes', e.target.value)}
-            placeholder="Instruções de confecção, transporte, detalhes elétricos..."
-            className="w-full border border-slate-300 rounded-lg p-2 text-xs text-slate-800 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-          />
-        </div>
-      </div>
       )}
 
       {/* Focus Mode Sticky Banner when focusedEnvId is active */}
@@ -1337,72 +1443,84 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
       {/* Technical Summary Bar (Hidden in Focus Mode) */}
       {!focusedEnvId && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 no-print">
-          <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
-              <Layers className="w-5 h-5" />
+          <motion.div
+            whileHover={{ y: -2 }}
+            className="glass-card p-3.5 rounded-2xl flex items-center gap-3 group"
+          >
+            <div className="w-9 h-9 rounded-xl bg-blue-500/15 text-blue-600 dark:text-blue-300 border border-blue-500/20 flex items-center justify-center font-bold">
+              <Layers className="w-5 h-5 group-hover:scale-110 transition-transform" />
             </div>
             <div>
-              <span className="text-[11px] text-slate-500 font-semibold uppercase block">Ambientes</span>
-              <strong className="text-base font-bold text-slate-900">{totalEnvironments}</strong>
+              <span className="text-[11px] text-slate-600 dark:text-slate-400 font-semibold uppercase block">Ambientes</span>
+              <strong className="text-base font-bold text-slate-950 dark:text-white font-mono tabular-nums">{totalEnvironments}</strong>
             </div>
-          </div>
+          </motion.div>
 
-          <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-cyan-50 text-cyan-600 flex items-center justify-center font-bold">
-              <Fan className="w-5 h-5" />
+          <motion.div
+            whileHover={{ y: -2 }}
+            className="glass-card p-3.5 rounded-2xl flex items-center gap-3 group"
+          >
+            <div className="w-9 h-9 rounded-xl bg-cyan-500/15 text-cyan-600 dark:text-cyan-300 border border-cyan-500/20 flex items-center justify-center font-bold">
+              <Fan className="w-5 h-5 animate-spin-slow" />
             </div>
             <div>
-              <span className="text-[11px] text-slate-500 font-semibold uppercase block">Máquinas Totais</span>
-              <strong className="text-base font-bold text-slate-900">{totalMachines}</strong>
+              <span className="text-[11px] text-slate-600 dark:text-slate-400 font-semibold uppercase block">Máquinas Totais</span>
+              <strong className="text-base font-bold text-slate-950 dark:text-white font-mono tabular-nums">{totalMachines}</strong>
             </div>
-          </div>
+          </motion.div>
 
-          <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold">
-              <Cpu className="w-5 h-5" />
+          <motion.div
+            whileHover={{ y: -2 }}
+            className="glass-card p-3.5 rounded-2xl flex items-center gap-3 group"
+          >
+            <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/20 flex items-center justify-center font-bold">
+              <Cpu className="w-5 h-5 group-hover:rotate-12 transition-transform" />
             </div>
             <div>
-              <span className="text-[11px] text-slate-500 font-semibold uppercase block">Quadro de Comando</span>
-              <strong className="text-base font-bold text-slate-900">{totalPanelItems}</strong>
+              <span className="text-[11px] text-slate-600 dark:text-slate-400 font-semibold uppercase block">Quadro de Comando</span>
+              <strong className="text-base font-bold text-slate-950 dark:text-white font-mono tabular-nums">{totalPanelItems}</strong>
             </div>
-          </div>
+          </motion.div>
 
-          <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">
-              <Plug className="w-5 h-5" />
+          <motion.div
+            whileHover={{ y: -2 }}
+            className="glass-card p-3.5 rounded-2xl flex items-center gap-3 group"
+          >
+            <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/20 flex items-center justify-center font-bold">
+              <Plug className="w-5 h-5 group-hover:-rotate-12 transition-transform" />
             </div>
             <div>
-              <span className="text-[11px] text-slate-500 font-semibold uppercase block">Acessórios</span>
-              <strong className="text-base font-bold text-slate-900">{totalAccessories}</strong>
+              <span className="text-[11px] text-slate-600 dark:text-slate-400 font-semibold uppercase block">Acessórios</span>
+              <strong className="text-base font-bold text-slate-950 dark:text-white font-mono tabular-nums">{totalAccessories}</strong>
             </div>
-          </div>
+          </motion.div>
         </div>
       )}
 
       {/* Technical Specifications Section */}
       <div className="space-y-4 no-print">
         {!focusedEnvId && (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 glass-surface p-4 rounded-2xl">
             <div>
-              <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <Layers className="w-5 h-5 text-blue-600" />
+              <h3 className="text-base font-bold text-slate-950 dark:text-white flex items-center gap-2">
+                <Layers className="w-5 h-5 text-blue-600 dark:text-blue-400" />
                 Especificações Técnicas por Ambiente
               </h3>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-600 dark:text-slate-400">
                 Cadastre e configure máquinas, quadro de comando e acessórios com suas respectivas quantidades
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
               {/* Environment Layout Mode Switcher */}
-              <div className="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-semibold">
+              <div className="inline-flex bg-slate-200/80 dark:bg-white/[0.06] p-1 rounded-xl border border-slate-300/80 dark:border-white/[0.1] text-xs font-semibold">
                 <button
                   type="button"
                   onClick={() => setEnvDisplayMode('tabs')}
-                  className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition ${
+                  className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition cursor-pointer ${
                     envDisplayMode === 'tabs'
-                      ? 'bg-white text-blue-700 shadow-xs font-bold'
-                      : 'text-slate-500 hover:text-slate-900'
+                      ? 'bg-white dark:bg-white/[0.15] text-blue-700 dark:text-white shadow-xs font-bold'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white'
                   }`}
                   title="Visualizar um ambiente por vez em abas"
                 >
@@ -1413,10 +1531,10 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setEnvDisplayMode('cards')}
-                  className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition ${
+                  className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition cursor-pointer ${
                     envDisplayMode === 'cards'
-                      ? 'bg-white text-blue-700 shadow-xs font-bold'
-                      : 'text-slate-500 hover:text-slate-900'
+                      ? 'bg-white dark:bg-white/[0.15] text-blue-700 dark:text-white shadow-xs font-bold'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white'
                   }`}
                   title="Visualizar todos os ambientes empilhados"
                 >
@@ -1425,14 +1543,16 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                 </button>
               </div>
 
-              <button
+              <motion.button
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.95 }}
                 type="button"
                 onClick={handleAddEnvironment}
-                className="px-3.5 py-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl transition flex items-center gap-1.5 shadow-sm active:scale-95"
+                className="px-3.5 py-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl transition flex items-center gap-1.5 shadow-[0_0_18px_-4px_rgba(16,185,129,0.55)] cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 <span>Adicionar Ambiente</span>
-              </button>
+              </motion.button>
             </div>
           </div>
         )}
@@ -1444,29 +1564,35 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
               <div
                 key={env.id || idx}
                 onClick={() => setActiveEnvTab(idx)}
+                onKeyDown={e => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setActiveEnvTab(idx);
+                  }
+                }}
                 role="button"
                 tabIndex={0}
                 className={`group px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 flex-shrink-0 border cursor-pointer select-none ${
                   activeEnvTab === idx
-                    ? 'bg-blue-600 text-white border-blue-600 shadow-sm shadow-blue-500/20'
-                    : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-200'
+                    ? 'bg-blue-600 text-white border-blue-500 shadow-[0_0_20px_-4px_rgba(37,99,235,0.6)]'
+                    : 'bg-white/85 dark:bg-white/[0.05] hover:bg-white dark:hover:bg-white/[0.1] text-slate-800 dark:text-slate-200 border-slate-200 dark:border-white/[0.1]'
                 }`}
               >
-                <span className={`w-5 h-5 rounded-md flex items-center justify-center text-[10px] font-bold ${
-                  activeEnvTab === idx ? 'bg-blue-800 text-white' : 'bg-slate-100 text-slate-600'
+                <span className={`w-5 h-5 rounded-md flex items-center justify-center text-[10px] font-mono font-bold ${
+                  activeEnvTab === idx ? 'bg-blue-800/80 text-white' : 'bg-slate-200/80 dark:bg-white/10 text-slate-700 dark:text-slate-300'
                 }`}>
                   {idx + 1}
                 </span>
                 <span className="truncate max-w-[150px]">{env.name || `Ambiente ${idx + 1}`}</span>
                 {env.operatingTemperature && (
                   <span className={`text-[10px] px-1.5 py-0.5 rounded-md font-mono ${
-                    activeEnvTab === idx ? 'bg-cyan-500/30 text-cyan-100' : 'bg-cyan-50 text-cyan-800 border border-cyan-200'
+                    activeEnvTab === idx ? 'bg-cyan-500/30 text-cyan-100' : 'bg-cyan-50 dark:bg-cyan-500/15 text-cyan-800 dark:text-cyan-200 border border-cyan-200 dark:border-cyan-400/30'
                   }`} title={`Temperatura de Operação: ${env.operatingTemperature}`}>
                     {env.operatingTemperature}
                   </span>
                 )}
                 <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-semibold ${
-                  activeEnvTab === idx ? 'bg-blue-500/60 text-white' : 'bg-slate-100 text-slate-500'
+                  activeEnvTab === idx ? 'bg-blue-500/60 text-white' : 'bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300'
                 }`}>
                   {env.machines?.length || 0} máq
                 </span>
@@ -1477,10 +1603,10 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                     e.stopPropagation();
                     setFocusedEnvId(env.id);
                   }}
-                  className={`p-1 rounded-md transition ${
+                  className={`p-1 rounded-md transition cursor-pointer ${
                     activeEnvTab === idx 
                       ? 'text-blue-100 hover:text-white hover:bg-blue-700' 
-                      : 'text-slate-400 hover:text-amber-600 hover:bg-amber-50'
+                      : 'text-slate-400 hover:text-amber-600 dark:hover:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-500/15'
                   }`}
                   title="Focar este ambiente em tela inteira"
                 >
@@ -1493,10 +1619,10 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                     e.stopPropagation();
                     handlePromptRemoveEnvironment(idx);
                   }}
-                  className={`p-1 rounded-md transition ${
+                  className={`p-1 rounded-md transition cursor-pointer ${
                     activeEnvTab === idx 
                       ? 'text-blue-200 hover:text-white hover:bg-blue-700' 
-                      : 'text-slate-400 hover:text-red-600 hover:bg-red-50'
+                      : 'text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/15'
                   }`}
                   title={`Excluir ${env.name || `Ambiente ${idx + 1}`}`}
                 >
@@ -1508,7 +1634,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
             <button
               type="button"
               onClick={handleAddEnvironment}
-              className="px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition flex items-center gap-1.5 flex-shrink-0"
+              className="px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-500/15 dark:hover:bg-emerald-500/25 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-400/30 transition flex items-center gap-1.5 flex-shrink-0 cursor-pointer"
               title="Adicionar Novo Ambiente"
             >
               <Plus className="w-3.5 h-3.5" />
@@ -1517,25 +1643,30 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
           </div>
         )}
 
-        {/* Environments Container */}
+        {/* Environments Container with Liquid Droplet Transition */}
         {(!currentOrder.environments || currentOrder.environments.length === 0) ? (
-          <div className="bg-white p-12 rounded-2xl border border-dashed border-slate-300 text-center text-slate-400">
-            <Layers className="w-12 h-12 mx-auto mb-3 text-slate-300" />
-            <p className="text-sm font-semibold text-slate-600">Nenhum ambiente adicionado a este pedido.</p>
-            <p className="text-xs text-slate-400 mt-1 mb-4">
+          <div className="glass-surface p-12 rounded-2xl border-dashed text-center text-slate-500 dark:text-slate-400">
+            <Layers className="w-12 h-12 mx-auto mb-3 text-slate-400 dark:text-slate-600" />
+            <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">Nenhum ambiente adicionado a este pedido.</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-4">
               Ambientes agrupam as máquinas, quadros de comando e acessórios necessários.
             </p>
             <button
               type="button"
               onClick={handleAddEnvironment}
-              className="px-4 py-2 bg-blue-50 text-blue-600 font-semibold text-xs rounded-xl hover:bg-blue-100 transition inline-flex items-center gap-1.5"
+              className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs rounded-xl transition inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               Adicionar Primeiro Ambiente
             </button>
           </div>
         ) : (
-          <div className="space-y-6">
+          <AnimatePresence mode="wait">
+            <DropletView
+              key={focusedEnvId ? `focus-${focusedEnvId}` : envDisplayMode === 'tabs' ? `env-tab-${activeEnvTab}` : 'env-all'}
+              origin="50% 4%"
+              className="space-y-6"
+            >
             {(focusedEnvId
               ? currentOrder.environments
                   .map((env, envIdx) => ({ env, envIdx }))
@@ -1549,19 +1680,21 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
             ).map(({ env, envIdx }) => (
               <div
                 key={env.id || envIdx}
-                className={`bg-white rounded-2xl border shadow-sm overflow-hidden transition-all duration-200 ${
-                  focusedEnvId === env.id ? 'border-amber-400 ring-2 ring-amber-300 shadow-md' : 'border-slate-200'
+                className={`glass-surface rounded-2xl overflow-hidden transition-all duration-200 ${
+                  focusedEnvId === env.id ? 'border-amber-400 ring-2 ring-amber-400/50 shadow-xl' : ''
                 }`}
               >
                 {/* Environment Bar Header */}
-                <div className={`p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-                  focusedEnvId === env.id ? 'bg-slate-900 border-b border-amber-500/40 text-white' : 'bg-slate-800 text-white'
+                <div className={`p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b ${
+                  focusedEnvId === env.id
+                    ? 'bg-amber-50/90 dark:bg-[#111E3D] border-amber-300 dark:border-amber-500/40 text-slate-900 dark:text-white'
+                    : 'bg-slate-100/90 dark:bg-[#0D1A36] border-slate-200 dark:border-white/10 text-slate-900 dark:text-white'
                 }`}>
                   <div className="flex items-center gap-3 flex-grow">
                     <span className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs border ${
                       focusedEnvId === env.id
-                        ? 'bg-amber-500 text-slate-950 border-amber-300 font-black'
-                        : 'bg-slate-700 text-blue-300 border-slate-600'
+                        ? 'bg-amber-500 text-slate-950 border-amber-400 font-black'
+                        : 'bg-blue-600/15 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-400/30'
                     }`}>
                       {envIdx + 1}
                     </span>
@@ -1570,10 +1703,10 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                       value={env.name}
                       onChange={e => handleUpdateEnvName(envIdx, e.target.value)}
                       placeholder="Nome / Identificação do Ambiente (ex: Recepção, Câmara Fria)"
-                      className="bg-slate-900 border border-slate-700 text-white font-semibold text-sm px-3 py-1.5 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 w-full sm:w-80"
+                      className="bg-white dark:bg-[#071126] border border-slate-300 dark:border-white/15 text-slate-950 dark:text-white font-semibold text-sm px-3 py-1.5 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 w-full sm:w-80"
                     />
                     {focusedEnvId === env.id && (
-                      <span className="text-[10px] uppercase font-black tracking-wider px-2 py-0.5 rounded-md bg-amber-400/20 text-amber-300 border border-amber-400/40 hidden md:inline-block">
+                      <span className="text-[10px] uppercase font-black tracking-wider px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-400/40 hidden md:inline-block">
                         Foco Ativo
                       </span>
                     )}
@@ -1590,12 +1723,12 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                           setFocusedEnvId(env.id);
                         }
                       }}
-                      className={`px-3 py-1.5 text-xs font-bold rounded-lg transition flex items-center gap-1.5 border active:scale-95 ${
+                      className={`px-3 py-1.5 text-xs font-bold rounded-lg transition flex items-center gap-1.5 border active:scale-95 cursor-pointer ${
                         focusedEnvId === env.id
-                          ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 border-amber-400 shadow-sm'
-                          : 'bg-blue-600 hover:bg-blue-500 text-white border-blue-500 shadow-sm'
+                          ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 border-amber-400 shadow-xs'
+                          : 'bg-blue-600 hover:bg-blue-500 text-white border-blue-500 shadow-xs'
                       }`}
-                      title={focusedEnvId === env.id ? 'Sair do Modo de Foco (Esc)' : 'Focar este ambiente em tela cheia'}
+                      title={focusedEnvId === env.id ? 'Sair do Modo de Foco (Esc)' : 'Focar este ambiente em tela inteira'}
                     >
                       {focusedEnvId === env.id ? (
                         <>
@@ -1613,7 +1746,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                     <button
                       type="button"
                       onClick={() => handleDuplicateEnvironment(envIdx)}
-                      className="px-2.5 py-1.5 text-xs text-slate-300 hover:text-white bg-slate-700/60 hover:bg-slate-700 rounded-lg transition flex items-center gap-1.5 border border-slate-600"
+                      className="px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white bg-white dark:bg-white/[0.06] hover:bg-slate-200/70 dark:hover:bg-white/[0.12] rounded-lg transition flex items-center gap-1.5 border border-slate-300 dark:border-white/15 cursor-pointer"
                       title="Duplicar este ambiente completo"
                     >
                       <Copy className="w-3.5 h-3.5" />
@@ -1623,7 +1756,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                     <button
                       type="button"
                       onClick={() => handlePromptRemoveEnvironment(envIdx)}
-                      className="px-2.5 py-1.5 text-xs text-red-300 hover:text-red-200 bg-red-950/40 hover:bg-red-900/50 rounded-lg transition flex items-center gap-1.5 border border-red-800/50 active:scale-95"
+                      className="px-2.5 py-1.5 text-xs text-red-700 dark:text-red-300 hover:text-red-800 dark:hover:text-red-200 bg-red-50 dark:bg-red-500/15 hover:bg-red-100 dark:hover:bg-red-500/25 rounded-lg transition flex items-center gap-1.5 border border-red-200 dark:border-red-400/30 active:scale-95 cursor-pointer"
                       title="Excluir ambiente"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -1633,17 +1766,17 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                 </div>
 
                 {/* Environment Technical Configuration Bar (Temperatura de Operação & Distância da Evaporadora para Condensadora) */}
-                <div className="bg-slate-900 border-t border-slate-700/80 px-4 py-3.5">
+                <div className="bg-slate-50/85 dark:bg-[#09142B] border-b border-slate-200/80 dark:border-white/[0.08] px-4 py-3.5">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {/* Temperatura de Operação */}
-                    <div className="bg-slate-800/80 rounded-xl p-3 border border-slate-700/70 space-y-2">
+                    <div className="bg-white/95 dark:bg-white/[0.04] rounded-xl p-3 border border-slate-200/90 dark:border-white/[0.08] space-y-2">
                       <div className="flex items-center justify-between">
-                        <label className="text-xs font-bold text-cyan-300 flex items-center gap-1.5 uppercase tracking-wide">
-                          <Thermometer className="w-4 h-4 text-cyan-400" />
+                        <label className="text-xs font-bold text-cyan-800 dark:text-cyan-300 flex items-center gap-1.5 uppercase tracking-wide">
+                          <Thermometer className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
                           <span>Temperatura de Operação</span>
                         </label>
                         {env.operatingTemperature && (
-                          <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-md bg-cyan-950/80 text-cyan-300 border border-cyan-800/60">
+                          <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-md bg-cyan-50 dark:bg-cyan-500/15 text-cyan-800 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-400/30">
                             {env.operatingTemperature}
                           </span>
                         )}
@@ -1655,22 +1788,22 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                           value={env.operatingTemperature || ''}
                           onChange={e => handleUpdateEnvField(envIdx, 'operatingTemperature', e.target.value)}
                           placeholder="Ex: -18°C, +2°C a +4°C, 24°C"
-                          className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 font-semibold focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                          className="w-full bg-slate-50 dark:bg-[#071126] border border-slate-300 dark:border-white/15 rounded-lg px-3 py-1.5 text-xs text-slate-950 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 font-semibold focus:outline-none focus:ring-2 focus:ring-cyan-500"
                         />
                       </div>
 
                       {/* Quick temperature presets */}
                       <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                        <span className="text-[10px] text-slate-400 font-medium">Atalhos:</span>
+                        <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">Atalhos:</span>
                         {['-22°C', '-18°C', '0°C', '+2°C', '+18°C', '+24°C'].map(temp => (
                           <button
                             key={temp}
                             type="button"
                             onClick={() => handleUpdateEnvField(envIdx, 'operatingTemperature', temp)}
-                            className={`text-[10px] px-2 py-0.5 rounded-md font-semibold transition border ${
+                            className={`text-[10px] px-2 py-0.5 rounded-md font-semibold transition border cursor-pointer ${
                               env.operatingTemperature === temp
-                                ? 'bg-cyan-500 text-slate-950 border-cyan-400 font-bold'
-                                : 'bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border-slate-700'
+                                ? 'bg-cyan-600 text-white border-cyan-500 font-bold'
+                                : 'bg-slate-100 dark:bg-white/[0.06] hover:bg-slate-200 dark:hover:bg-white/[0.12] text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white border-slate-200 dark:border-white/10'
                             }`}
                           >
                             {temp}
@@ -1680,14 +1813,14 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                     </div>
 
                     {/* Distância da Evaporadora para Condensadora */}
-                    <div className="bg-slate-800/80 rounded-xl p-3 border border-slate-700/70 space-y-2">
+                    <div className="bg-white/95 dark:bg-white/[0.04] rounded-xl p-3 border border-slate-200/90 dark:border-white/[0.08] space-y-2">
                       <div className="flex items-center justify-between">
-                        <label className="text-xs font-bold text-amber-300 flex items-center gap-1.5 uppercase tracking-wide">
-                          <Ruler className="w-4 h-4 text-amber-400" />
+                        <label className="text-xs font-bold text-amber-800 dark:text-amber-300 flex items-center gap-1.5 uppercase tracking-wide">
+                          <Ruler className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                           <span>Distância Evaporadora → Condensadora</span>
                         </label>
                         {env.evaporatorDistance && (
-                          <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-md bg-amber-950/80 text-amber-300 border border-amber-800/60">
+                          <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-400/30">
                             {env.evaporatorDistance}
                           </span>
                         )}
@@ -1699,22 +1832,22 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                           value={env.evaporatorDistance || ''}
                           onChange={e => handleUpdateEnvField(envIdx, 'evaporatorDistance', e.target.value)}
                           placeholder="Ex: 15m, 25 metros, 8m"
-                          className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500"
+                          className="w-full bg-slate-50 dark:bg-[#071126] border border-slate-300 dark:border-white/15 rounded-lg px-3 py-1.5 text-xs text-slate-950 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500"
                         />
                       </div>
 
                       {/* Quick distance presets */}
                       <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                        <span className="text-[10px] text-slate-400 font-medium">Atalhos:</span>
+                        <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">Atalhos:</span>
                         {['5m', '10m', '15m', '20m', '30m', '50m'].map(dist => (
                           <button
                             key={dist}
                             type="button"
                             onClick={() => handleUpdateEnvField(envIdx, 'evaporatorDistance', dist)}
-                            className={`text-[10px] px-2 py-0.5 rounded-md font-semibold transition border ${
+                            className={`text-[10px] px-2 py-0.5 rounded-md font-semibold transition border cursor-pointer ${
                               env.evaporatorDistance === dist
-                                ? 'bg-amber-500 text-slate-950 border-amber-400 font-bold'
-                                : 'bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border-slate-700'
+                                ? 'bg-amber-600 text-white border-amber-500 font-bold'
+                                : 'bg-slate-100 dark:bg-white/[0.06] hover:bg-slate-200 dark:hover:bg-white/[0.12] text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white border-slate-200 dark:border-white/10'
                             }`}
                           >
                             {dist}
@@ -1729,10 +1862,10 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                 <div className="p-5 space-y-6">
                   
                   {/* SECTION 1: MÁQUINAS */}
-                  <div className="border border-slate-200 rounded-xl p-4 bg-slate-50/50">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-2 mb-3">
-                      <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
-                        <Fan className="w-4 h-4 text-blue-600" />
+                  <div className="border border-slate-200/80 dark:border-white/[0.08] rounded-xl p-4 bg-slate-50/70 dark:bg-white/[0.03]">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200/80 dark:border-white/[0.08] pb-2 mb-3">
+                      <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
+                        <Fan className="w-4 h-4 text-blue-600 dark:text-blue-400 animate-spin-slow" />
                         <span>Máquinas & Componentes</span>
                       </h4>
                       <div className="flex items-center gap-2">
@@ -1740,17 +1873,17 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                           <button
                             type="button"
                             onClick={() => toggleAllMachines(envIdx)}
-                            className="px-2.5 py-1 text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-lg transition flex items-center gap-1.5 shadow-xs"
+                            className="px-2.5 py-1 text-xs font-semibold bg-white hover:bg-slate-100 dark:bg-white/[0.06] dark:hover:bg-white/[0.12] text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-white/15 rounded-lg transition flex items-center gap-1.5 shadow-xs cursor-pointer"
                             title="Minimizar ou expandir componentes de todas as máquinas deste ambiente"
                           >
                             {env.machines.every(m => !!collapsedMachines[m.id]) ? (
                               <>
-                                <ChevronDown className="w-3.5 h-3.5 text-blue-600" />
+                                <ChevronDown className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                                 <span>Expandir Todas</span>
                               </>
                             ) : (
                               <>
-                                <ChevronUp className="w-3.5 h-3.5 text-slate-500" />
+                                <ChevronUp className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
                                 <span>Minimizar Todas</span>
                               </>
                             )}
@@ -1759,7 +1892,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                         <button
                           type="button"
                           onClick={() => handleAddMachine(envIdx)}
-                          className="px-2.5 py-1 text-xs font-semibold bg-white hover:bg-blue-50 text-blue-700 border border-slate-200 rounded-lg transition flex items-center gap-1 shadow-xs"
+                          className="px-2.5 py-1 text-xs font-semibold bg-white hover:bg-blue-50 dark:bg-blue-500/15 dark:hover:bg-blue-500/25 text-blue-700 dark:text-blue-200 border border-slate-200 dark:border-blue-400/30 rounded-lg transition flex items-center gap-1 shadow-xs cursor-pointer"
                         >
                           <Plus className="w-3.5 h-3.5" />
                           <span>+ Nova Máquina</span>
@@ -1769,22 +1902,22 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
 
                     <div className="space-y-5">
                       {(!env.machines || env.machines.length === 0) ? (
-                        <p className="text-xs text-slate-400 italic">Nenhuma máquina cadastrada neste ambiente.</p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 italic">Nenhuma máquina cadastrada neste ambiente.</p>
                       ) : (
                         env.machines.map((machine, mIdx) => (
                           <div
                             key={machine.id || mIdx}
-                            className="bg-white border border-slate-200 p-4 rounded-xl shadow-xs space-y-4"
+                            className="bg-white/95 dark:bg-[#0B1733]/75 border border-slate-200 dark:border-white/[0.1] p-4 rounded-xl shadow-xs space-y-4"
                           >
                             {/* Machine Header Row: Model & Machine Quantity */}
-                            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2.5 bg-slate-50/80 p-3 rounded-lg border border-slate-200">
+                            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2.5 bg-slate-50/90 dark:bg-white/[0.04] p-3 rounded-lg border border-slate-200 dark:border-white/[0.08]">
                               <div className="flex items-center gap-1.5">
-                                <span className="text-[11px] font-bold text-slate-500 uppercase">Qtd Máquinas:</span>
-                                <div className="flex items-center border border-slate-300 rounded-lg bg-white overflow-hidden shadow-xs">
+                                <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase">Qtd Máquinas:</span>
+                                <div className="flex items-center border border-slate-300 dark:border-white/15 rounded-lg bg-white dark:bg-[#071126] overflow-hidden shadow-xs">
                                   <button
                                     type="button"
                                     onClick={() => handleUpdateMachine(envIdx, mIdx, 'quantity', Math.max(1, (machine.quantity || 1) - 1))}
-                                    className="w-7 h-7 flex items-center justify-center text-slate-600 hover:bg-slate-100 text-xs font-bold transition"
+                                    className="w-7 h-7 flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 text-xs font-bold transition cursor-pointer"
                                     title="Diminuir quantidade de máquinas"
                                   >
                                     <Minus className="w-3 h-3" />
@@ -1795,12 +1928,12 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                                     value={machine.quantity || 1}
                                     onChange={e => handleUpdateMachine(envIdx, mIdx, 'quantity', parseInt(e.target.value) || 1)}
                                     title="Quantidade de máquinas deste modelo"
-                                    className="w-12 border-x border-slate-200 p-1 text-sm font-bold text-center text-slate-900 focus:outline-none focus:bg-blue-50"
+                                    className="w-12 border-x border-slate-200 dark:border-white/10 p-1 text-sm font-mono font-bold text-center text-slate-950 dark:text-white bg-transparent focus:outline-none focus:bg-blue-50 dark:focus:bg-blue-500/20"
                                   />
                                   <button
                                     type="button"
                                     onClick={() => handleUpdateMachine(envIdx, mIdx, 'quantity', (machine.quantity || 1) + 1)}
-                                    className="w-7 h-7 flex items-center justify-center text-slate-600 hover:bg-slate-100 text-xs font-bold transition"
+                                    className="w-7 h-7 flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 text-xs font-bold transition cursor-pointer"
                                     title="Aumentar quantidade de máquinas"
                                   >
                                     <Plus className="w-3 h-3" />
@@ -1814,29 +1947,27 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                                   value={machine.name}
                                   onChange={e => handleUpdateMachine(envIdx, mIdx, 'name', e.target.value)}
                                   placeholder="Modelo / Descrição da Máquina (ex: Chiller 5TR, Evaporador Teto)"
-                                  className="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-sm font-bold text-slate-800 bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                                  className="w-full border border-slate-300 dark:border-white/15 rounded-lg px-3 py-1.5 text-sm font-bold text-slate-900 dark:text-white bg-white dark:bg-[#071126] focus:ring-2 focus:ring-blue-500 focus:outline-none"
                                 />
                               </div>
 
                               <div className="flex items-center gap-1.5 self-end sm:self-center">
-                                {/* Component count badge */}
                                 <div 
-                                  className="hidden sm:flex items-center gap-1 px-2.5 py-1 bg-blue-50 text-blue-800 text-xs font-bold rounded-lg border border-blue-200"
+                                  className="hidden sm:flex items-center gap-1 px-2.5 py-1 bg-blue-50 dark:bg-blue-500/15 text-blue-800 dark:text-blue-200 text-xs font-bold rounded-lg border border-blue-200 dark:border-blue-400/30"
                                   title="Quantidade de componentes cadastrados nesta máquina"
                                 >
                                   <span>{machine.items?.length || 0} componentes</span>
                                 </div>
 
-                                {/* Minimize / Expand Toggle Button */}
                                 <button
                                   type="button"
                                   onClick={() => toggleMachineCollapsed(machine.id)}
-                                  className={`px-2.5 py-1 text-xs font-bold rounded-lg border transition flex items-center gap-1.5 shadow-xs ${
+                                  className={`px-2.5 py-1 text-xs font-bold rounded-lg border transition flex items-center gap-1.5 shadow-xs cursor-pointer ${
                                     collapsedMachines[machine.id]
-                                      ? 'bg-blue-600 text-white border-blue-600 hover:bg-blue-500'
-                                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                                      ? 'bg-blue-600 text-white border-blue-500 hover:bg-blue-500'
+                                      : 'bg-white dark:bg-white/[0.06] text-slate-700 dark:text-slate-200 border-slate-300 dark:border-white/15 hover:bg-slate-100 dark:hover:bg-white/10'
                                   }`}
-                                  title={collapsedMachines[machine.id] ? "Expandir lista de componentes" : "Minimizar componentes (deixar apenas o modelo da máquina visível)"}
+                                  title={collapsedMachines[machine.id] ? "Expandir lista de componentes" : "Minimizar componentes"}
                                 >
                                   {collapsedMachines[machine.id] ? (
                                     <>
@@ -1845,7 +1976,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                                     </>
                                   ) : (
                                     <>
-                                      <ChevronUp className="w-3.5 h-3.5 text-slate-500" />
+                                      <ChevronUp className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
                                       <span>Minimizar</span>
                                     </>
                                   )}
@@ -1854,7 +1985,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => handleRemoveMachine(envIdx, mIdx)}
-                                  className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
+                                  className="p-1.5 text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/15 rounded-lg transition cursor-pointer"
                                   title="Remover Máquina"
                                 >
                                   <Trash2 className="w-4 h-4" />
@@ -1866,37 +1997,36 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                             {collapsedMachines[machine.id] ? (
                               <div
                                 onClick={() => toggleMachineCollapsed(machine.id)}
-                                className="cursor-pointer text-xs text-slate-600 hover:text-blue-700 hover:bg-blue-50/50 p-3 bg-slate-50 rounded-xl border border-dashed border-slate-300 transition flex items-center justify-between"
+                                className="cursor-pointer text-xs text-slate-600 dark:text-slate-300 hover:text-blue-700 dark:hover:text-blue-300 hover:bg-blue-50/50 dark:hover:bg-blue-500/10 p-3 bg-slate-50 dark:bg-white/[0.04] rounded-xl border border-dashed border-slate-300 dark:border-white/20 transition flex items-center justify-between"
                                 title="Clique para expandir e editar os componentes desta máquina"
                               >
                                 <div className="flex items-center gap-2.5">
-                                  <span className="font-bold text-slate-800">Modelo: {machine.name || 'Sem especificação'}</span>
-                                  <span className="text-slate-300">•</span>
-                                  <span className="text-slate-500">{machine.items?.length || 0} componente(s) cadastrado(s) (minimizados)</span>
+                                  <span className="font-bold text-slate-900 dark:text-white">Modelo: {machine.name || 'Sem especificação'}</span>
+                                  <span className="text-slate-400">•</span>
+                                  <span className="text-slate-600 dark:text-slate-400">{machine.items?.length || 0} componente(s) cadastrado(s) (minimizados)</span>
                                 </div>
-                                <span className="text-blue-600 font-bold flex items-center gap-1 text-xs">
+                                <span className="text-blue-600 dark:text-blue-300 font-bold flex items-center gap-1 text-xs">
                                   <span>Ver / Editar Componentes</span>
                                   <ChevronDown className="w-4 h-4" />
                                 </span>
                               </div>
                             ) : (
                               /* Machine Components Sub-List */
-                              <div className="pl-2 sm:pl-4 border-l-2 border-blue-400 space-y-3">
+                              <div className="pl-2 sm:pl-4 border-l-2 border-blue-400 dark:border-blue-500/60 space-y-3">
                               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                 <div>
-                                  <span className="text-xs font-bold text-slate-700 uppercase tracking-wide flex items-center gap-2">
+                                  <span className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wide flex items-center gap-2">
                                     <span>Componentes da Máquina</span>
-                                    <span className="text-[10px] bg-blue-100 text-blue-800 font-bold px-2 py-0.5 rounded-full">
+                                    <span className="text-[10px] bg-blue-100 dark:bg-blue-500/20 text-blue-800 dark:text-blue-200 font-bold px-2 py-0.5 rounded-full">
                                       {machine.items?.length || 0} itens
                                     </span>
                                   </span>
-                                  <span className="text-[11px] text-slate-500 block">
+                                  <span className="text-[11px] text-slate-600 dark:text-slate-400 block">
                                     Adicione cada peça manualmente ou importe via planilha Excel (Código e Descrição)
                                   </span>
                                 </div>
 
                                 <div className="flex flex-wrap items-center gap-1.5 self-start sm:self-auto">
-                                  {/* Hidden file input for this machine */}
                                   <input
                                     type="file"
                                     ref={el => { machineFileInputRefs.current[machine.id] = el; }}
@@ -1914,27 +2044,27 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => machineFileInputRefs.current[machine.id]?.click()}
-                                    className="text-xs text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 px-2.5 py-1 rounded-lg font-bold transition flex items-center gap-1.5 shadow-xs active:scale-95"
+                                    className="text-xs text-emerald-800 dark:text-emerald-200 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-500/15 dark:hover:bg-emerald-500/25 border border-emerald-300 dark:border-emerald-400/30 px-2.5 py-1 rounded-lg font-bold transition flex items-center gap-1.5 shadow-xs active:scale-95 cursor-pointer"
                                     title="Importar planilha Excel individual com Código (Ref) e Descrição para esta máquina"
                                   >
-                                    <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
+                                    <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-300" />
                                     <span>Importar Excel</span>
                                   </button>
 
                                   <button
                                     type="button"
                                     onClick={() => downloadComponentsTemplate('maquina')}
-                                    className="px-2 py-1 text-xs text-slate-600 bg-white hover:bg-slate-100 border border-slate-200 rounded-lg font-medium transition flex items-center gap-1 shadow-xs"
+                                    className="px-2 py-1 text-xs text-slate-700 dark:text-slate-300 bg-white hover:bg-slate-100 dark:bg-white/[0.06] dark:hover:bg-white/[0.12] border border-slate-200 dark:border-white/15 rounded-lg font-medium transition flex items-center gap-1 shadow-xs cursor-pointer"
                                     title="Baixar planilha modelo Excel (.xlsx) com colunas Código (Ref) e Descrição"
                                   >
-                                    <FileDown className="w-3.5 h-3.5 text-slate-500" />
+                                    <FileDown className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
                                     <span className="hidden md:inline">Modelo</span>
                                   </button>
 
                                   <button
                                     type="button"
                                     onClick={() => handleAddMachineItem(envIdx, mIdx)}
-                                    className="text-xs text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-2.5 py-1 rounded-lg font-bold transition flex items-center gap-1"
+                                    className="text-xs text-blue-700 dark:text-blue-200 bg-blue-50 hover:bg-blue-100 dark:bg-blue-500/15 dark:hover:bg-blue-500/25 border border-blue-200 dark:border-blue-400/30 px-2.5 py-1 rounded-lg font-bold transition flex items-center gap-1 cursor-pointer"
                                   >
                                     <Plus className="w-3.5 h-3.5" />
                                     <span>+ Linha</span>
@@ -1943,8 +2073,8 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                               </div>
 
                               {/* Quick Add Bar with Quantity for Machine */}
-                              <div className="bg-blue-50/70 border border-blue-200/80 rounded-xl p-2.5 flex flex-wrap items-center gap-2">
-                                <span className="text-[11px] font-bold text-blue-900 uppercase">Adicionar Rápido:</span>
+                              <div className="bg-blue-50/75 dark:bg-blue-500/10 border border-blue-200/80 dark:border-blue-400/25 rounded-xl p-2.5 flex flex-wrap items-center gap-2">
+                                <span className="text-[11px] font-bold text-blue-900 dark:text-blue-200 uppercase">Adicionar Rápido:</span>
                                 
                                 <div className="w-40 sm:w-48 flex-grow">
                                   <input
@@ -1953,17 +2083,17 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                                     value={quickMachineCode[machine.id] || ''}
                                     onChange={e => setQuickMachineCode(prev => ({ ...prev, [machine.id]: e.target.value }))}
                                     placeholder="Código (ex: COMP-01)"
-                                    className="w-full border border-blue-300 rounded-lg px-2.5 py-1 text-xs font-bold uppercase text-blue-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                    className="w-full border border-blue-300 dark:border-blue-400/35 rounded-lg px-2.5 py-1 text-xs font-mono font-bold uppercase text-blue-900 dark:text-blue-100 bg-white dark:bg-[#071126] focus:outline-none focus:ring-2 focus:ring-blue-500"
                                   />
                                 </div>
 
                                 <div className="flex items-center gap-1">
-                                  <span className="text-[11px] font-bold text-blue-900">Qtd:</span>
-                                  <div className="flex items-center border border-blue-300 rounded-lg bg-white overflow-hidden shadow-xs">
+                                  <span className="text-[11px] font-bold text-blue-900 dark:text-blue-200">Qtd:</span>
+                                  <div className="flex items-center border border-blue-300 dark:border-blue-400/35 rounded-lg bg-white dark:bg-[#071126] overflow-hidden shadow-xs">
                                     <button
                                       type="button"
                                       onClick={() => setQuickMachineQty(prev => ({ ...prev, [machine.id]: Math.max(1, (prev[machine.id] || 1) - 1) }))}
-                                      className="w-6 h-6 flex items-center justify-center text-slate-600 hover:bg-slate-100 text-xs font-bold"
+                                      className="w-6 h-6 flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 text-xs font-bold cursor-pointer"
                                     >
                                       -
                                     </button>
@@ -1972,12 +2102,12 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                                       min="1"
                                       value={quickMachineQty[machine.id] ?? 1}
                                       onChange={e => setQuickMachineQty(prev => ({ ...prev, [machine.id]: Math.max(1, parseInt(e.target.value) || 1) }))}
-                                      className="w-10 border-x border-blue-200 py-0.5 text-xs font-bold text-center text-slate-900 focus:outline-none"
+                                      className="w-10 border-x border-blue-200 dark:border-white/10 py-0.5 text-xs font-mono font-bold text-center text-slate-950 dark:text-white bg-transparent focus:outline-none"
                                     />
                                     <button
                                       type="button"
                                       onClick={() => setQuickMachineQty(prev => ({ ...prev, [machine.id]: (prev[machine.id] || 1) + 1 }))}
-                                      className="w-6 h-6 flex items-center justify-center text-slate-600 hover:bg-slate-100 text-xs font-bold"
+                                      className="w-6 h-6 flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 text-xs font-bold cursor-pointer"
                                     >
                                       +
                                     </button>
@@ -1987,7 +2117,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => handleQuickAddMachineItem(envIdx, mIdx, machine.id)}
-                                  className="px-3 py-1 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-bold transition flex items-center gap-1 shadow-xs active:scale-95"
+                                  className="px-3 py-1 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-bold transition flex items-center gap-1 shadow-xs active:scale-95 cursor-pointer"
                                 >
                                   <Plus className="w-3.5 h-3.5" />
                                   <span>Adicionar</span>
@@ -1996,7 +2126,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
 
                               {/* Components Table Headers */}
                               {machine.items && machine.items.length > 0 && (
-                                <div className="hidden sm:grid grid-cols-12 gap-2 px-2 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                                <div className="hidden sm:grid grid-cols-12 gap-2 px-2 text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                                   <div className="col-span-3">Código (Ref)</div>
                                   <div className="col-span-5">Descrição do Componente</div>
                                   <div className="col-span-3 text-center">Quantidade (Qtd)</div>
@@ -2007,7 +2137,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                               {/* Components Rows */}
                               <div className="space-y-2">
                                 {(!machine.items || machine.items.length === 0) ? (
-                                  <p className="text-xs text-slate-400 italic py-1">Nenhum componente cadastrado para esta máquina.</p>
+                                  <p className="text-xs text-slate-500 dark:text-slate-400 italic py-1">Nenhum componente cadastrado para esta máquina.</p>
                                 ) : (
                                   machine.items.map((item, iIdx) => {
                                     const isInCatalog = catalog.some(c => c.code.toUpperCase() === (item.code || '').trim().toUpperCase());
@@ -2015,9 +2145,8 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                                     return (
                                       <div
                                         key={iIdx}
-                                        className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-slate-50/90 border border-slate-200 p-2 rounded-xl transition hover:border-slate-300"
+                                        className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-slate-50/90 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.08] p-2 rounded-xl transition hover:border-blue-300 dark:hover:border-blue-400/35"
                                       >
-                                        {/* Code Input */}
                                         <div className="w-full sm:w-36 md:w-44 flex-shrink-0">
                                           <input
                                             type="text"
@@ -2025,29 +2154,27 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                                             value={item.code}
                                             onChange={e => handleMachineItemCodeChange(envIdx, mIdx, iIdx, e.target.value)}
                                             placeholder="Código (ex: COMP-01)"
-                                            className="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-bold uppercase text-blue-700 bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                                            className="w-full border border-slate-300 dark:border-white/15 rounded-lg px-2 py-1.5 text-xs font-mono font-bold uppercase text-blue-700 dark:text-blue-300 bg-white dark:bg-[#071126] focus:ring-2 focus:ring-blue-500 focus:outline-none"
                                           />
                                         </div>
 
-                                        {/* Description Input */}
                                         <div className="flex-grow">
                                           <input
                                             type="text"
                                             value={item.name}
                                             onChange={e => handleMachineItemNameChange(envIdx, mIdx, iIdx, e.target.value)}
                                             placeholder="Descrição da peça ou componente"
-                                            className="w-full border border-slate-200 bg-white rounded-lg px-2 py-1.5 text-xs text-slate-800 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                                            className="w-full border border-slate-200 dark:border-white/10 bg-white dark:bg-[#071126] rounded-lg px-2 py-1.5 text-xs text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 focus:outline-none"
                                           />
                                         </div>
 
-                                        {/* Quantity Stepper Input */}
                                         <div className="flex items-center justify-between sm:justify-start gap-1.5 flex-shrink-0">
-                                          <span className="text-[10px] font-bold text-slate-500 uppercase sm:hidden">Qtd:</span>
-                                          <div className="flex items-center border border-slate-300 rounded-lg bg-white overflow-hidden shadow-xs">
+                                          <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase sm:hidden">Qtd:</span>
+                                          <div className="flex items-center border border-slate-300 dark:border-white/15 rounded-lg bg-white dark:bg-[#071126] overflow-hidden shadow-xs">
                                             <button
                                               type="button"
                                               onClick={() => handleMachineItemQtyChange(envIdx, mIdx, iIdx, Math.max(1, (item.quantity || 1) - 1))}
-                                              className="w-7 h-7 flex items-center justify-center text-slate-600 hover:bg-slate-100 text-xs font-bold transition select-none"
+                                              className="w-7 h-7 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10 text-xs font-bold transition select-none cursor-pointer"
                                               title="Diminuir quantidade"
                                             >
                                               <Minus className="w-3 h-3" />
@@ -2058,12 +2185,12 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                                               value={item.quantity ?? 1}
                                               onChange={e => handleMachineItemQtyChange(envIdx, mIdx, iIdx, parseInt(e.target.value) || 1)}
                                               title="Quantidade do componente"
-                                              className="w-12 text-center text-xs font-bold text-slate-900 border-x border-slate-200 py-1 focus:outline-none focus:bg-blue-50"
+                                              className="w-12 text-center text-xs font-mono font-bold text-slate-950 dark:text-white bg-transparent border-x border-slate-200 dark:border-white/10 py-1 focus:outline-none focus:bg-blue-50 dark:focus:bg-blue-500/20"
                                             />
                                             <button
                                               type="button"
                                               onClick={() => handleMachineItemQtyChange(envIdx, mIdx, iIdx, (item.quantity || 1) + 1)}
-                                              className="w-7 h-7 flex items-center justify-center text-slate-600 hover:bg-slate-100 text-xs font-bold transition select-none"
+                                              className="w-7 h-7 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10 text-xs font-bold transition select-none cursor-pointer"
                                               title="Aumentar quantidade"
                                             >
                                               <Plus className="w-3 h-3" />
@@ -2071,16 +2198,15 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                                           </div>
                                         </div>
 
-                                        {/* Actions */}
                                         <div className="flex items-center gap-1 justify-end flex-shrink-0">
                                           {item.code && item.name && !isInCatalog && (
                                             <button
                                               type="button"
                                               onClick={() => handleQuickSaveCatalog(item.code, item.name)}
-                                              className="px-2 py-1 text-[10px] bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg font-semibold transition flex items-center gap-1 flex-shrink-0"
+                                              className="px-2 py-1 text-[10px] bg-amber-100 hover:bg-amber-200 dark:bg-amber-500/20 dark:hover:bg-amber-500/30 text-amber-900 dark:text-amber-200 rounded-lg font-semibold transition flex items-center gap-1 flex-shrink-0 cursor-pointer"
                                               title="Salvar este código e nome no catálogo geral"
                                             >
-                                              <Sparkles className="w-3 h-3 text-amber-600" />
+                                              <Sparkles className="w-3 h-3 text-amber-600 dark:text-amber-300" />
                                               <span className="hidden md:inline">+ Catálogo</span>
                                             </button>
                                           )}
@@ -2088,7 +2214,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                                           <button
                                             type="button"
                                             onClick={() => handleRemoveMachineItem(envIdx, mIdx, iIdx)}
-                                            className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition"
+                                            className="p-1.5 text-slate-400 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/15 rounded-lg transition cursor-pointer"
                                             title="Remover Item"
                                           >
                                             <Trash2 className="w-3.5 h-3.5" />
@@ -2108,12 +2234,12 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                   </div>
 
                   {/* SECTION 2: QUADRO DE COMANDO */}
-                  <div className="border border-slate-200 rounded-xl p-4 bg-slate-50/50">
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2 mb-3">
-                      <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
-                        <Cpu className="w-4 h-4 text-amber-500" />
+                  <div className="border border-slate-200/80 dark:border-white/[0.08] rounded-xl p-4 bg-slate-50/70 dark:bg-white/[0.03]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 dark:border-white/[0.08] pb-2 mb-3">
+                      <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
+                        <Cpu className="w-4 h-4 text-amber-500 animate-pulse" />
                         <span>Quadro de Comando do Ambiente</span>
-                        <span className="text-[10px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full lowercase">
+                        <span className="text-[10px] bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-200 font-bold px-2 py-0.5 rounded-full lowercase">
                           {env.panel?.items?.length || 0} componentes
                         </span>
                       </h4>
@@ -2121,10 +2247,10 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                       <button
                         type="button"
                         onClick={() => togglePanelCollapsed(env.id)}
-                        className={`px-2.5 py-1 text-xs font-bold rounded-lg border transition flex items-center gap-1.5 shadow-xs ${
+                        className={`px-2.5 py-1 text-xs font-bold rounded-lg border transition flex items-center gap-1.5 shadow-xs cursor-pointer ${
                           collapsedPanels[env.id]
-                            ? 'bg-amber-600 text-white border-amber-600 hover:bg-amber-500'
-                            : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                            ? 'bg-amber-600 text-white border-amber-500 hover:bg-amber-500'
+                            : 'bg-white dark:bg-white/[0.06] text-slate-700 dark:text-slate-200 border-slate-300 dark:border-white/15 hover:bg-slate-100 dark:hover:bg-white/10'
                         }`}
                         title={collapsedPanels[env.id] ? "Expandir componentes do quadro de comando" : "Minimizar componentes do quadro de comando"}
                       >
@@ -2135,30 +2261,29 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                           </>
                         ) : (
                           <>
-                            <ChevronUp className="w-3.5 h-3.5 text-slate-500" />
+                            <ChevronUp className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
                             <span>Minimizar</span>
                           </>
                         )}
                       </button>
                     </div>
 
-                    {/* Collapsed State Bar (Only Quadro General Spec & Count Visible) */}
                     {collapsedPanels[env.id] ? (
                       <div
                         onClick={() => togglePanelCollapsed(env.id)}
-                        className="cursor-pointer text-xs text-slate-600 hover:text-amber-800 hover:bg-amber-50/50 p-3 bg-white rounded-xl border border-dashed border-amber-300 transition flex items-center justify-between shadow-xs"
+                        className="cursor-pointer text-xs text-slate-600 dark:text-slate-300 hover:text-amber-800 dark:hover:text-amber-200 hover:bg-amber-50/50 dark:hover:bg-amber-500/10 p-3 bg-white dark:bg-white/[0.04] rounded-xl border border-dashed border-amber-300 dark:border-amber-400/35 transition flex items-center justify-between shadow-xs"
                         title="Clique para expandir e editar os componentes do quadro de comando"
                       >
                         <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2.5">
-                          <span className="font-bold text-slate-800">
+                          <span className="font-bold text-slate-900 dark:text-white">
                             Especificação: {env.panel?.description || 'Quadro Elétrico Padrão (Sem especificação descrita)'}
                           </span>
-                          <span className="hidden sm:inline text-slate-300">•</span>
-                          <span className="text-slate-500">
+                          <span className="hidden sm:inline text-slate-400">•</span>
+                          <span className="text-slate-600 dark:text-slate-400">
                             {env.panel?.items?.length || 0} componente(s) elétrico(s) (minimizados)
                           </span>
                         </div>
-                        <span className="text-amber-700 font-bold flex items-center gap-1 text-xs flex-shrink-0">
+                        <span className="text-amber-700 dark:text-amber-300 font-bold flex items-center gap-1 text-xs flex-shrink-0">
                           <span>Ver / Editar Componentes</span>
                           <ChevronDown className="w-4 h-4" />
                         </span>
@@ -2166,7 +2291,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                     ) : (
                       <div className="space-y-4">
                         <div>
-                          <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          <label className="block text-xs font-semibold text-slate-800 dark:text-slate-200 mb-1">
                             Especificação Geral do Quadro
                           </label>
                           <input
@@ -2174,22 +2299,21 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                             value={env.panel?.description || ''}
                             onChange={e => handleUpdatePanelDesc(envIdx, e.target.value)}
                             placeholder="Ex: Quadro Trifásico 380V c/ Partida Direta + Módulo CLP Siemens"
-                            className="w-full border border-slate-300 rounded-lg p-2 text-sm bg-white font-medium text-slate-800 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                            className="w-full border border-slate-300 dark:border-white/15 rounded-lg p-2 text-sm bg-white dark:bg-[#071126] font-medium text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:outline-none"
                           />
                         </div>
 
-                        <div className="bg-white border border-slate-200 p-4 rounded-xl space-y-3">
+                        <div className="bg-white/95 dark:bg-[#0B1733]/75 border border-slate-200 dark:border-white/[0.1] p-4 rounded-xl space-y-3">
                           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                             <div>
-                              <span className="text-xs font-bold text-slate-700 uppercase tracking-wide">
+                              <span className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wide">
                                 Componentes do Quadro
                               </span>
-                              <span className="text-[11px] text-slate-500 block">
+                              <span className="text-[11px] text-slate-600 dark:text-slate-400 block">
                                 Disjuntores, contatores, relés, CLP, bornes com suas quantidades
                               </span>
                             </div>
                             <div className="flex flex-wrap items-center gap-1.5 self-start sm:self-auto">
-                              {/* Hidden file input for this panel */}
                               <input
                                 type="file"
                                 ref={el => { panelFileInputRefs.current[env.id] = el; }}
@@ -2207,27 +2331,27 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                               <button
                                 type="button"
                                 onClick={() => panelFileInputRefs.current[env.id]?.click()}
-                                className="text-xs text-amber-850 bg-amber-50 hover:bg-amber-100 border border-amber-300 px-2.5 py-1 rounded-lg font-bold transition flex items-center gap-1.5 shadow-xs active:scale-95 text-amber-900"
+                                className="text-xs bg-amber-50 hover:bg-amber-100 dark:bg-amber-500/15 dark:hover:bg-amber-500/25 border border-amber-300 dark:border-amber-400/30 px-2.5 py-1 rounded-lg font-bold transition flex items-center gap-1.5 shadow-xs active:scale-95 text-amber-900 dark:text-amber-200 cursor-pointer"
                                 title="Importar planilha Excel individual com Código (Ref) e Descrição para este quadro"
                               >
-                                <FileSpreadsheet className="w-3.5 h-3.5 text-amber-600" />
+                                <FileSpreadsheet className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300" />
                                 <span>Importar Excel</span>
                               </button>
 
                               <button
                                 type="button"
                                 onClick={() => downloadComponentsTemplate('quadro')}
-                                className="px-2 py-1 text-xs text-slate-600 bg-white hover:bg-slate-100 border border-slate-200 rounded-lg font-medium transition flex items-center gap-1 shadow-xs"
+                                className="px-2 py-1 text-xs text-slate-700 dark:text-slate-300 bg-white hover:bg-slate-100 dark:bg-white/[0.06] dark:hover:bg-white/[0.12] border border-slate-200 dark:border-white/15 rounded-lg font-medium transition flex items-center gap-1 shadow-xs cursor-pointer"
                                 title="Baixar planilha modelo Excel (.xlsx) com colunas Código (Ref) e Descrição"
                               >
-                                <FileDown className="w-3.5 h-3.5 text-slate-500" />
+                                <FileDown className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
                                 <span className="hidden md:inline">Modelo</span>
                               </button>
 
                               <button
                                 type="button"
                                 onClick={() => handleAddPanelItem(envIdx)}
-                                className="text-xs text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-2.5 py-1 rounded-lg font-bold transition flex items-center gap-1"
+                                className="text-xs text-amber-800 dark:text-amber-200 bg-amber-50 hover:bg-amber-100 dark:bg-amber-500/15 dark:hover:bg-amber-500/25 border border-amber-200 dark:border-amber-400/30 px-2.5 py-1 rounded-lg font-bold transition flex items-center gap-1 cursor-pointer"
                               >
                                 <Plus className="w-3.5 h-3.5" />
                                 <span>+ Linha</span>
@@ -2236,8 +2360,8 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                           </div>
 
                           {/* Quick Add Bar with Quantity for Panel */}
-                          <div className="bg-amber-50/70 border border-amber-200/80 rounded-xl p-2.5 flex flex-wrap items-center gap-2">
-                            <span className="text-[11px] font-bold text-amber-900 uppercase">Adicionar Rápido:</span>
+                          <div className="bg-amber-50/75 dark:bg-amber-500/10 border border-amber-200/80 dark:border-amber-400/25 rounded-xl p-2.5 flex flex-wrap items-center gap-2">
+                            <span className="text-[11px] font-bold text-amber-900 dark:text-amber-200 uppercase">Adicionar Rápido:</span>
                             
                             <div className="w-40 sm:w-48 flex-grow">
                               <input
@@ -2246,17 +2370,17 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                                 value={quickPanelCode[env.id] || ''}
                                 onChange={e => setQuickPanelCode(prev => ({ ...prev, [env.id]: e.target.value }))}
                                 placeholder="Código (ex: DISJ-32)"
-                                className="w-full border border-amber-300 rounded-lg px-2.5 py-1 text-xs font-bold uppercase text-amber-900 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500"
+                                className="w-full border border-amber-300 dark:border-amber-400/35 rounded-lg px-2.5 py-1 text-xs font-mono font-bold uppercase text-amber-900 dark:text-amber-100 bg-white dark:bg-[#071126] focus:outline-none focus:ring-2 focus:ring-amber-500"
                               />
                             </div>
 
                             <div className="flex items-center gap-1">
-                              <span className="text-[11px] font-bold text-amber-900">Qtd:</span>
-                              <div className="flex items-center border border-amber-300 rounded-lg bg-white overflow-hidden shadow-xs">
+                              <span className="text-[11px] font-bold text-amber-900 dark:text-amber-200">Qtd:</span>
+                              <div className="flex items-center border border-amber-300 dark:border-amber-400/35 rounded-lg bg-white dark:bg-[#071126] overflow-hidden shadow-xs">
                                 <button
                                   type="button"
                                   onClick={() => setQuickPanelQty(prev => ({ ...prev, [env.id]: Math.max(1, (prev[env.id] || 1) - 1) }))}
-                                  className="w-6 h-6 flex items-center justify-center text-slate-600 hover:bg-slate-100 text-xs font-bold"
+                                  className="w-6 h-6 flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 text-xs font-bold cursor-pointer"
                                 >
                                   -
                                 </button>
@@ -2265,12 +2389,12 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                                   min="1"
                                   value={quickPanelQty[env.id] ?? 1}
                                   onChange={e => setQuickPanelQty(prev => ({ ...prev, [env.id]: Math.max(1, parseInt(e.target.value) || 1) }))}
-                                  className="w-10 border-x border-amber-200 py-0.5 text-xs font-bold text-center text-slate-900 focus:outline-none"
+                                  className="w-10 border-x border-amber-200 dark:border-white/10 py-0.5 text-xs font-mono font-bold text-center text-slate-950 dark:text-white bg-transparent focus:outline-none"
                                 />
                                 <button
                                   type="button"
                                   onClick={() => setQuickPanelQty(prev => ({ ...prev, [env.id]: (prev[env.id] || 1) + 1 }))}
-                                  className="w-6 h-6 flex items-center justify-center text-slate-600 hover:bg-slate-100 text-xs font-bold"
+                                  className="w-6 h-6 flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 text-xs font-bold cursor-pointer"
                                 >
                                   +
                                 </button>
@@ -2280,7 +2404,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                             <button
                               type="button"
                               onClick={() => handleQuickAddPanelItem(envIdx, env.id)}
-                              className="px-3 py-1 bg-amber-600 hover:bg-amber-500 text-white rounded-lg text-xs font-bold transition flex items-center gap-1 shadow-xs active:scale-95"
+                              className="px-3 py-1 bg-amber-600 hover:bg-amber-500 text-white rounded-lg text-xs font-bold transition flex items-center gap-1 shadow-xs active:scale-95 cursor-pointer"
                             >
                               <Plus className="w-3.5 h-3.5" />
                               <span>Adicionar ao Quadro</span>
@@ -2289,7 +2413,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
 
                           {/* Panel Table Headers */}
                           {env.panel?.items && env.panel.items.length > 0 && (
-                            <div className="hidden sm:grid grid-cols-12 gap-2 px-2 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                            <div className="hidden sm:grid grid-cols-12 gap-2 px-2 text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                               <div className="col-span-3">Código (Ref)</div>
                               <div className="col-span-5">Descrição do Componente Elétrico</div>
                               <div className="col-span-3 text-center">Quantidade (Qtd)</div>
@@ -2300,7 +2424,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                           {/* Panel Items Rows */}
                           <div className="space-y-2">
                             {(!env.panel?.items || env.panel.items.length === 0) ? (
-                              <p className="text-xs text-slate-400 italic py-1">Nenhum componente elétrico cadastrado para este quadro.</p>
+                              <p className="text-xs text-slate-500 dark:text-slate-400 italic py-1">Nenhum componente elétrico cadastrado para este quadro.</p>
                             ) : (
                               env.panel.items.map((pItem, pIdx) => {
                                 const isInCatalog = catalog.some(c => c.code.toUpperCase() === (pItem.code || '').trim().toUpperCase());
@@ -2308,9 +2432,8 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                                 return (
                                   <div
                                     key={pIdx}
-                                    className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-slate-50/90 border border-slate-200 p-2 rounded-xl transition hover:border-slate-300"
+                                    className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-slate-50/90 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.08] p-2 rounded-xl transition hover:border-amber-300 dark:hover:border-amber-400/35"
                                   >
-                                    {/* Code Input */}
                                     <div className="w-full sm:w-36 md:w-44 flex-shrink-0">
                                       <input
                                         type="text"
@@ -2318,29 +2441,27 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                                         value={pItem.code}
                                         onChange={e => handlePanelItemCodeChange(envIdx, pIdx, e.target.value)}
                                         placeholder="Código (ex: DISJ-32)"
-                                        className="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-bold uppercase text-amber-700 bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                                        className="w-full border border-slate-300 dark:border-white/15 rounded-lg px-2 py-1.5 text-xs font-mono font-bold uppercase text-amber-700 dark:text-amber-300 bg-white dark:bg-[#071126] focus:ring-2 focus:ring-blue-500 focus:outline-none"
                                       />
                                     </div>
 
-                                    {/* Description Input */}
                                     <div className="flex-grow">
                                       <input
                                         type="text"
                                         value={pItem.name}
                                         onChange={e => handlePanelItemNameChange(envIdx, pIdx, e.target.value)}
                                         placeholder="Descrição do componente elétrico"
-                                        className="w-full border border-slate-200 bg-white rounded-lg px-2 py-1.5 text-xs text-slate-800 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                                        className="w-full border border-slate-200 dark:border-white/10 bg-white dark:bg-[#071126] rounded-lg px-2 py-1.5 text-xs text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 focus:outline-none"
                                       />
                                     </div>
 
-                                    {/* Quantity Stepper Input */}
                                     <div className="flex items-center justify-between sm:justify-start gap-1.5 flex-shrink-0">
-                                      <span className="text-[10px] font-bold text-slate-500 uppercase sm:hidden">Qtd:</span>
-                                      <div className="flex items-center border border-slate-300 rounded-lg bg-white overflow-hidden shadow-xs">
+                                      <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase sm:hidden">Qtd:</span>
+                                      <div className="flex items-center border border-slate-300 dark:border-white/15 rounded-lg bg-white dark:bg-[#071126] overflow-hidden shadow-xs">
                                         <button
                                           type="button"
                                           onClick={() => handlePanelItemQtyChange(envIdx, pIdx, Math.max(1, (pItem.quantity || 1) - 1))}
-                                          className="w-7 h-7 flex items-center justify-center text-slate-600 hover:bg-slate-100 text-xs font-bold transition select-none"
+                                          className="w-7 h-7 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10 text-xs font-bold transition select-none cursor-pointer"
                                           title="Diminuir quantidade"
                                         >
                                           <Minus className="w-3 h-3" />
@@ -2351,12 +2472,12 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                                           value={pItem.quantity ?? 1}
                                           onChange={e => handlePanelItemQtyChange(envIdx, pIdx, parseInt(e.target.value) || 1)}
                                           title="Quantidade do componente"
-                                          className="w-12 text-center text-xs font-bold text-slate-900 border-x border-slate-200 py-1 focus:outline-none focus:bg-amber-50"
+                                          className="w-12 text-center text-xs font-mono font-bold text-slate-950 dark:text-white bg-transparent border-x border-slate-200 dark:border-white/10 py-1 focus:outline-none focus:bg-amber-50 dark:focus:bg-amber-500/20"
                                         />
                                         <button
                                           type="button"
                                           onClick={() => handlePanelItemQtyChange(envIdx, pIdx, (pItem.quantity || 1) + 1)}
-                                          className="w-7 h-7 flex items-center justify-center text-slate-600 hover:bg-slate-100 text-xs font-bold transition select-none"
+                                          className="w-7 h-7 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10 text-xs font-bold transition select-none cursor-pointer"
                                           title="Aumentar quantidade"
                                         >
                                           <Plus className="w-3 h-3" />
@@ -2364,16 +2485,15 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                                       </div>
                                     </div>
 
-                                    {/* Actions */}
                                     <div className="flex items-center gap-1 justify-end flex-shrink-0">
                                       {pItem.code && pItem.name && !isInCatalog && (
                                         <button
                                           type="button"
                                           onClick={() => handleQuickSaveCatalog(pItem.code, pItem.name)}
-                                          className="px-2 py-1 text-[10px] bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg font-semibold transition flex items-center gap-1 flex-shrink-0"
+                                          className="px-2 py-1 text-[10px] bg-amber-100 hover:bg-amber-200 dark:bg-amber-500/20 dark:hover:bg-amber-500/30 text-amber-900 dark:text-amber-200 rounded-lg font-semibold transition flex items-center gap-1 flex-shrink-0 cursor-pointer"
                                           title="Salvar este código e nome no catálogo geral"
                                         >
-                                          <Sparkles className="w-3 h-3 text-amber-600" />
+                                          <Sparkles className="w-3 h-3 text-amber-600 dark:text-amber-300" />
                                           <span className="hidden md:inline">+ Catálogo</span>
                                         </button>
                                       )}
@@ -2381,7 +2501,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                                       <button
                                         type="button"
                                         onClick={() => handleRemovePanelItem(envIdx, pIdx)}
-                                        className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition"
+                                        className="p-1.5 text-slate-400 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/15 rounded-lg transition cursor-pointer"
                                         title="Remover Componente"
                                       >
                                         <Trash2 className="w-3.5 h-3.5" />
@@ -2398,12 +2518,12 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                   </div>
 
                   {/* SECTION 3: ACESSÓRIOS */}
-                  <div className="border border-slate-200 rounded-xl p-4 bg-slate-50/50">
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2 mb-3">
-                      <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
-                        <Plug className="w-4 h-4 text-emerald-600" />
+                  <div className="border border-slate-200/80 dark:border-white/[0.08] rounded-xl p-4 bg-slate-50/70 dark:bg-white/[0.03]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 dark:border-white/[0.08] pb-2 mb-3">
+                      <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
+                        <Plug className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                         <span>Acessórios & Periféricos</span>
-                        <span className="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full lowercase">
+                        <span className="text-[10px] bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-200 font-bold px-2 py-0.5 rounded-full lowercase">
                           {env.accessories?.length || 0} itens
                         </span>
                       </h4>
@@ -2412,10 +2532,10 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                         <button
                           type="button"
                           onClick={() => toggleAccessoryCollapsed(env.id)}
-                          className={`px-2.5 py-1 text-xs font-bold rounded-lg border transition flex items-center gap-1.5 shadow-xs ${
+                          className={`px-2.5 py-1 text-xs font-bold rounded-lg border transition flex items-center gap-1.5 shadow-xs cursor-pointer ${
                             collapsedAccessories[env.id]
-                              ? 'bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-500'
-                              : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                              ? 'bg-emerald-600 text-white border-emerald-500 hover:bg-emerald-500'
+                              : 'bg-white dark:bg-white/[0.06] text-slate-700 dark:text-slate-200 border-slate-300 dark:border-white/15 hover:bg-slate-100 dark:hover:bg-white/10'
                           }`}
                           title={collapsedAccessories[env.id] ? "Expandir lista de acessórios" : "Minimizar lista de acessórios"}
                         >
@@ -2426,7 +2546,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                             </>
                           ) : (
                             <>
-                              <ChevronUp className="w-3.5 h-3.5 text-slate-500" />
+                              <ChevronUp className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
                               <span>Minimizar</span>
                             </>
                           )}
@@ -2435,7 +2555,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                         <button
                           type="button"
                           onClick={() => handleAddAccessory(envIdx)}
-                          className="px-2.5 py-1 text-xs font-semibold bg-white hover:bg-emerald-50 text-emerald-700 border border-slate-200 rounded-lg transition flex items-center gap-1 shadow-xs"
+                          className="px-2.5 py-1 text-xs font-semibold bg-white hover:bg-emerald-50 dark:bg-emerald-500/15 dark:hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-200 border border-slate-200 dark:border-emerald-400/30 rounded-lg transition flex items-center gap-1 shadow-xs cursor-pointer"
                         >
                           <Plus className="w-3.5 h-3.5" />
                           <span>+ Linha</span>
@@ -2443,19 +2563,18 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                       </div>
                     </div>
 
-                    {/* Collapsed State Bar (Only Accessories Count Visible) */}
                     {collapsedAccessories[env.id] ? (
                       <div
                         onClick={() => toggleAccessoryCollapsed(env.id)}
-                        className="cursor-pointer text-xs text-slate-600 hover:text-emerald-800 hover:bg-emerald-50/50 p-3 bg-white rounded-xl border border-dashed border-emerald-300 transition flex items-center justify-between shadow-xs"
+                        className="cursor-pointer text-xs text-slate-600 dark:text-slate-300 hover:text-emerald-800 dark:hover:text-emerald-200 hover:bg-emerald-50/50 dark:hover:bg-emerald-500/10 p-3 bg-white dark:bg-white/[0.04] rounded-xl border border-dashed border-emerald-300 dark:border-emerald-400/35 transition flex items-center justify-between shadow-xs"
                         title="Clique para expandir e editar os acessórios deste ambiente"
                       >
                         <div className="flex items-center gap-2.5">
-                          <span className="font-bold text-slate-800">
+                          <span className="font-bold text-slate-900 dark:text-white">
                             {env.accessories?.length || 0} acessório(s) / periférico(s) cadastrado(s) (minimizados)
                           </span>
                         </div>
-                        <span className="text-emerald-700 font-bold flex items-center gap-1 text-xs flex-shrink-0">
+                        <span className="text-emerald-700 dark:text-emerald-300 font-bold flex items-center gap-1 text-xs flex-shrink-0">
                           <span>Ver / Editar Acessórios</span>
                           <ChevronDown className="w-4 h-4" />
                         </span>
@@ -2463,8 +2582,8 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                     ) : (
                       <div className="space-y-3">
                         {/* Quick Add Bar with Quantity for Accessories */}
-                        <div className="bg-emerald-50/70 border border-emerald-200/80 rounded-xl p-2.5 flex flex-wrap items-center gap-2">
-                          <span className="text-[11px] font-bold text-emerald-900 uppercase">Adicionar Rápido:</span>
+                        <div className="bg-emerald-50/75 dark:bg-emerald-500/10 border border-emerald-200/80 dark:border-emerald-400/25 rounded-xl p-2.5 flex flex-wrap items-center gap-2">
+                          <span className="text-[11px] font-bold text-emerald-900 dark:text-emerald-200 uppercase">Adicionar Rápido:</span>
                           
                           <div className="w-40 sm:w-48 flex-grow">
                             <input
@@ -2473,17 +2592,17 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                               value={quickAccCode[env.id] || ''}
                               onChange={e => setQuickAccCode(prev => ({ ...prev, [env.id]: e.target.value }))}
                               placeholder="Código (ex: SENS-NTC)"
-                              className="w-full border border-emerald-300 rounded-lg px-2.5 py-1 text-xs font-bold uppercase text-emerald-900 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                              className="w-full border border-emerald-300 dark:border-emerald-400/35 rounded-lg px-2.5 py-1 text-xs font-mono font-bold uppercase text-emerald-900 dark:text-emerald-100 bg-white dark:bg-[#071126] focus:outline-none focus:ring-2 focus:ring-emerald-500"
                             />
                           </div>
 
                           <div className="flex items-center gap-1">
-                            <span className="text-[11px] font-bold text-emerald-900">Qtd:</span>
-                            <div className="flex items-center border border-emerald-300 rounded-lg bg-white overflow-hidden shadow-xs">
+                            <span className="text-[11px] font-bold text-emerald-900 dark:text-emerald-200">Qtd:</span>
+                            <div className="flex items-center border border-emerald-300 dark:border-emerald-400/35 rounded-lg bg-white dark:bg-[#071126] overflow-hidden shadow-xs">
                               <button
                                 type="button"
                                 onClick={() => setQuickAccQty(prev => ({ ...prev, [env.id]: Math.max(1, (prev[env.id] || 1) - 1) }))}
-                                className="w-6 h-6 flex items-center justify-center text-slate-600 hover:bg-slate-100 text-xs font-bold"
+                                className="w-6 h-6 flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 text-xs font-bold cursor-pointer"
                               >
                                 -
                               </button>
@@ -2492,12 +2611,12 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                                 min="1"
                                 value={quickAccQty[env.id] ?? 1}
                                 onChange={e => setQuickAccQty(prev => ({ ...prev, [env.id]: Math.max(1, parseInt(e.target.value) || 1) }))}
-                                className="w-10 border-x border-emerald-200 py-0.5 text-xs font-bold text-center text-slate-900 focus:outline-none"
+                                className="w-10 border-x border-emerald-200 dark:border-white/10 py-0.5 text-xs font-mono font-bold text-center text-slate-950 dark:text-white bg-transparent focus:outline-none"
                               />
                               <button
                                 type="button"
                                 onClick={() => setQuickAccQty(prev => ({ ...prev, [env.id]: (prev[env.id] || 1) + 1 }))}
-                                className="w-6 h-6 flex items-center justify-center text-slate-600 hover:bg-slate-100 text-xs font-bold"
+                                className="w-6 h-6 flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 text-xs font-bold cursor-pointer"
                               >
                                 +
                               </button>
@@ -2507,7 +2626,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                           <button
                             type="button"
                             onClick={() => handleQuickAddAccessory(envIdx, env.id)}
-                            className="px-3 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold transition flex items-center gap-1 shadow-xs active:scale-95"
+                            className="px-3 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold transition flex items-center gap-1 shadow-xs active:scale-95 cursor-pointer"
                           >
                             <Plus className="w-3.5 h-3.5" />
                             <span>Adicionar Acessório</span>
@@ -2516,7 +2635,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
 
                         {/* Accessories Table Headers */}
                         {env.accessories && env.accessories.length > 0 && (
-                          <div className="hidden sm:grid grid-cols-12 gap-2 px-2 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                          <div className="hidden sm:grid grid-cols-12 gap-2 px-2 text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                             <div className="col-span-3">Código (Ref)</div>
                             <div className="col-span-5">Descrição do Acessório / Periférico</div>
                             <div className="col-span-3 text-center">Quantidade (Qtd)</div>
@@ -2527,7 +2646,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                         {/* Accessories Rows */}
                         <div className="space-y-2">
                           {(!env.accessories || env.accessories.length === 0) ? (
-                            <p className="text-xs text-slate-400 italic py-1">Nenhum acessório adicional cadastrado para este ambiente.</p>
+                            <p className="text-xs text-slate-500 dark:text-slate-400 italic py-1">Nenhum acessório adicional cadastrado para este ambiente.</p>
                           ) : (
                             env.accessories.map((acc, aIdx) => {
                               const isInCatalog = catalog.some(c => c.code.toUpperCase() === (acc.code || '').trim().toUpperCase());
@@ -2535,9 +2654,8 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                               return (
                                 <div
                                   key={aIdx}
-                                  className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-white border border-slate-200 p-2 rounded-xl transition hover:border-slate-300"
+                                  className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-white/95 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.08] p-2 rounded-xl transition hover:border-emerald-300 dark:hover:border-emerald-400/35"
                                 >
-                                  {/* Code Input */}
                                   <div className="w-full sm:w-36 md:w-44 flex-shrink-0">
                                     <input
                                       type="text"
@@ -2545,29 +2663,27 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                                       value={acc.code}
                                       onChange={e => handleAccessoryCodeChange(envIdx, aIdx, e.target.value)}
                                       placeholder="Código (ex: SENS-NTC)"
-                                      className="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-bold uppercase text-emerald-700 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                                      className="w-full border border-slate-300 dark:border-white/15 rounded-lg px-2 py-1.5 text-xs font-mono font-bold uppercase text-emerald-700 dark:text-emerald-300 bg-slate-50 dark:bg-[#071126] focus:bg-white dark:focus:bg-[#091633] focus:ring-2 focus:ring-blue-500 focus:outline-none"
                                     />
                                   </div>
 
-                                  {/* Description Input */}
                                   <div className="flex-grow">
                                     <input
                                       type="text"
                                       value={acc.name}
                                       onChange={e => handleAccessoryNameChange(envIdx, aIdx, e.target.value)}
                                       placeholder="Descrição do acessório ou periférico"
-                                      className="w-full border border-slate-200 bg-slate-50 focus:bg-white rounded-lg px-2 py-1.5 text-xs text-slate-800 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                                      className="w-full border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#071126] focus:bg-white dark:focus:bg-[#091633] rounded-lg px-2 py-1.5 text-xs text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 focus:outline-none"
                                     />
                                   </div>
 
-                                  {/* Quantity Stepper Input */}
                                   <div className="flex items-center justify-between sm:justify-start gap-1.5 flex-shrink-0">
-                                    <span className="text-[10px] font-bold text-slate-500 uppercase sm:hidden">Qtd:</span>
-                                    <div className="flex items-center border border-slate-300 rounded-lg bg-white overflow-hidden shadow-xs">
+                                    <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase sm:hidden">Qtd:</span>
+                                    <div className="flex items-center border border-slate-300 dark:border-white/15 rounded-lg bg-white dark:bg-[#071126] overflow-hidden shadow-xs">
                                       <button
                                         type="button"
                                         onClick={() => handleAccessoryQtyChange(envIdx, aIdx, Math.max(1, (acc.quantity || 1) - 1))}
-                                        className="w-7 h-7 flex items-center justify-center text-slate-600 hover:bg-slate-100 text-xs font-bold transition select-none"
+                                        className="w-7 h-7 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10 text-xs font-bold transition select-none cursor-pointer"
                                         title="Diminuir quantidade"
                                       >
                                         <Minus className="w-3 h-3" />
@@ -2578,12 +2694,12 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                                         value={acc.quantity ?? 1}
                                         onChange={e => handleAccessoryQtyChange(envIdx, aIdx, parseInt(e.target.value) || 1)}
                                         title="Quantidade do acessório"
-                                        className="w-12 text-center text-xs font-bold text-slate-900 border-x border-slate-200 py-1 focus:outline-none focus:bg-emerald-50"
+                                        className="w-12 text-center text-xs font-mono font-bold text-slate-950 dark:text-white bg-transparent border-x border-slate-200 dark:border-white/10 py-1 focus:outline-none focus:bg-emerald-50 dark:focus:bg-emerald-500/20"
                                       />
                                       <button
                                         type="button"
                                         onClick={() => handleAccessoryQtyChange(envIdx, aIdx, (acc.quantity || 1) + 1)}
-                                        className="w-7 h-7 flex items-center justify-center text-slate-600 hover:bg-slate-100 text-xs font-bold transition select-none"
+                                        className="w-7 h-7 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10 text-xs font-bold transition select-none cursor-pointer"
                                         title="Aumentar quantidade"
                                       >
                                         <Plus className="w-3 h-3" />
@@ -2591,16 +2707,15 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                                     </div>
                                   </div>
 
-                                  {/* Actions */}
                                   <div className="flex items-center gap-1 justify-end flex-shrink-0">
                                     {acc.code && acc.name && !isInCatalog && (
                                       <button
                                         type="button"
                                         onClick={() => handleQuickSaveCatalog(acc.code, acc.name)}
-                                        className="px-2 py-1 text-[10px] bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg font-semibold transition flex items-center gap-1 flex-shrink-0"
+                                        className="px-2 py-1 text-[10px] bg-amber-100 hover:bg-amber-200 dark:bg-amber-500/20 dark:hover:bg-amber-500/30 text-amber-900 dark:text-amber-200 rounded-lg font-semibold transition flex items-center gap-1 flex-shrink-0 cursor-pointer"
                                         title="Salvar este código e nome no catálogo geral"
                                       >
-                                        <Sparkles className="w-3 h-3 text-amber-600" />
+                                        <Sparkles className="w-3 h-3 text-amber-600 dark:text-amber-300" />
                                         <span className="hidden md:inline">+ Catálogo</span>
                                       </button>
                                     )}
@@ -2608,7 +2723,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                                     <button
                                       type="button"
                                       onClick={() => handleRemoveAccessory(envIdx, aIdx)}
-                                      className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition"
+                                      className="p-1.5 text-slate-400 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/15 rounded-lg transition cursor-pointer"
                                       title="Remover Acessório"
                                     >
                                       <Trash2 className="w-3.5 h-3.5" />
@@ -2626,26 +2741,27 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                 </div>
               </div>
             ))}
-          </div>
+            </DropletView>
+          </AnimatePresence>
         )}
       </div>
 
       {/* Modal Confirmation for Environment Deletion */}
       {envToDelete && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in duration-150">
-            <div className="flex items-center gap-3 text-red-600 mb-3">
-              <div className="w-10 h-10 rounded-xl bg-red-100 flex items-center justify-center flex-shrink-0">
-                <Trash2 className="w-5 h-5 text-red-600" />
+        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-[#0B1733] rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-white/15">
+            <div className="flex items-center gap-3 text-red-600 dark:text-red-400 mb-3">
+              <div className="w-10 h-10 rounded-xl bg-red-100 dark:bg-red-500/15 flex items-center justify-center flex-shrink-0">
+                <Trash2 className="w-5 h-5" />
               </div>
               <div>
-                <h4 className="text-base font-bold text-slate-900">Excluir Ambiente?</h4>
-                <p className="text-xs text-slate-500">Esta ação não pode ser desfeita</p>
+                <h4 className="text-base font-bold text-slate-900 dark:text-white">Excluir Ambiente?</h4>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Esta ação não pode ser desfeita</p>
               </div>
             </div>
 
-            <p className="text-sm text-slate-600 mb-6 leading-relaxed">
-              Tem certeza de que deseja remover o ambiente <strong className="text-slate-900 font-bold">"{envToDelete.name}"</strong>? 
+            <p className="text-sm text-slate-600 dark:text-slate-300 mb-6 leading-relaxed">
+              Tem certeza de que deseja remover o ambiente <strong className="text-slate-900 dark:text-white font-bold">"{envToDelete.name}"</strong>? 
               Todas as máquinas, quadro de comando e acessórios deste ambiente serão excluídos permanentemente.
             </p>
 
@@ -2653,14 +2769,14 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
               <button
                 type="button"
                 onClick={() => setEnvToDelete(null)}
-                className="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition"
+                className="px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/15 rounded-xl transition cursor-pointer"
               >
                 Cancelar
               </button>
               <button
                 type="button"
                 onClick={handleConfirmDeleteEnvironment}
-                className="px-4 py-2 text-xs font-bold text-white bg-red-600 hover:bg-red-500 rounded-xl transition flex items-center gap-1.5 shadow-sm shadow-red-500/20 active:scale-95"
+                className="px-4 py-2 text-xs font-bold text-white bg-red-600 hover:bg-red-500 rounded-xl transition flex items-center gap-1.5 shadow-sm shadow-red-500/20 active:scale-95 cursor-pointer"
               >
                 <Trash2 className="w-4 h-4" />
                 <span>Sim, Excluir Ambiente</span>
@@ -2672,22 +2788,22 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
 
       {/* Nomenclature Decoder Modal Dialog */}
       {isNomenclatureModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 animate-in fade-in duration-150">
-          <div className="bg-slate-900 border border-slate-700 max-w-5xl w-full max-h-[92vh] flex flex-col rounded-2xl shadow-2xl overflow-hidden">
+        <div className="fixed inset-0 z-50 bg-slate-950/65 dark:bg-black/75 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 animate-in fade-in duration-150">
+          <div className="bg-white/95 dark:bg-[#0B1733] border border-slate-200 dark:border-white/15 max-w-5xl w-full max-h-[92vh] flex flex-col rounded-2xl shadow-2xl overflow-hidden text-slate-900 dark:text-slate-100">
             {/* Modal Header */}
-            <div className="px-5 py-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between gap-3 text-white">
+            <div className="px-5 py-4 bg-slate-50/90 dark:bg-[#071024] border-b border-slate-200 dark:border-white/10 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="p-2.5 bg-blue-600/20 text-blue-400 rounded-xl border border-blue-500/30">
+                <div className="p-2.5 bg-blue-600/15 dark:bg-blue-600/20 text-blue-600 dark:text-blue-400 rounded-xl border border-blue-500/25 dark:border-blue-500/30">
                   <Sliders className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                  <h3 className="text-sm sm:text-base font-bold text-slate-950 dark:text-white flex items-center gap-2">
                     <span>Decodificador de Nomenclatura Termoprol</span>
-                    <span className="text-[10px] bg-blue-500/20 text-blue-300 border border-blue-400/30 px-2 py-0.5 rounded-full font-mono">
-                      Linha T (Rev-12) & QC/QF (Rev-07)
+                    <span className="text-[10px] bg-blue-50 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-400/30 px-2 py-0.5 rounded-full font-mono">
+                      Linha T (Rev-12) &amp; QC/QF (Rev-07)
                     </span>
                   </h3>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-slate-600 dark:text-slate-400">
                     Preencha o modelo da máquina ou quadro de comando para inspecionar cada sigla ou aplicar ao ambiente selecionado
                   </p>
                 </div>
@@ -2695,15 +2811,15 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
 
               <div className="flex items-center gap-3">
                 {currentOrder.environments && currentOrder.environments.length > 0 && (
-                  <div className="hidden sm:flex items-center gap-1.5 bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-800 text-xs">
-                    <span className="text-slate-400 font-medium">Ambiente Alvo:</span>
+                  <div className="hidden sm:flex items-center gap-1.5 bg-white dark:bg-white/[0.06] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/10 text-xs">
+                    <span className="text-slate-500 dark:text-slate-400 font-medium">Ambiente Alvo:</span>
                     <select
                       value={activeEnvTab}
                       onChange={e => setActiveEnvTab(Number(e.target.value))}
-                      className="bg-transparent text-white font-bold focus:outline-none cursor-pointer"
+                      className="bg-transparent text-slate-900 dark:text-white font-bold focus:outline-none cursor-pointer"
                     >
                       {currentOrder.environments.map((env, eIdx) => (
-                        <option key={env.id || eIdx} value={eIdx} className="bg-slate-900 text-white">
+                        <option key={env.id || eIdx} value={eIdx} className="bg-white dark:bg-[#0B1733] text-slate-900 dark:text-white">
                           Ambiente {eIdx + 1}: {env.name}
                         </option>
                       ))}
@@ -2714,7 +2830,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsNomenclatureModalOpen(false)}
-                  className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition text-base font-bold"
+                  className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-white/10 rounded-lg transition text-base font-bold cursor-pointer"
                   title="Fechar Decodificador"
                 >
                   ✕
@@ -2756,27 +2872,27 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
         });
 
         return (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-            <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm">
+            <div className="bg-white dark:bg-[#0B1733] rounded-2xl shadow-2xl border border-slate-200 dark:border-white/15 w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden text-slate-900 dark:text-slate-100">
               {/* Modal Header */}
-              <div className="px-6 py-4 bg-emerald-50/70 border-b border-emerald-100 flex items-center justify-between">
+              <div className="px-6 py-4 bg-emerald-50/70 dark:bg-emerald-500/10 border-b border-emerald-100 dark:border-white/10 flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-emerald-100 flex items-center justify-center text-emerald-700">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-500/20 flex items-center justify-center text-emerald-700 dark:text-emerald-300">
                     <FileSpreadsheet className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="text-base font-bold text-slate-800">
+                    <h3 className="text-base font-bold text-slate-900 dark:text-white">
                       Importação de Componentes via Excel
                     </h3>
-                    <p className="text-xs text-slate-500">
-                      Destino: <span className="font-semibold text-emerald-800">{componentImportPreview.targetTitle}</span>
+                    <p className="text-xs text-slate-600 dark:text-slate-400">
+                      Destino: <span className="font-semibold text-emerald-800 dark:text-emerald-300">{componentImportPreview.targetTitle}</span>
                     </p>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setComponentImportPreview(null)}
-                  className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg transition"
+                  className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-white rounded-lg transition cursor-pointer"
                 >
                   ✕
                 </button>
@@ -2786,17 +2902,17 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
               <div className="p-6 overflow-y-auto flex-1 space-y-4">
                 {/* Warning if any items in this spreadsheet are in the blocked memory */}
                 {blockedCount > 0 && (
-                  <div className="bg-rose-50 border border-rose-200 rounded-xl p-3 text-xs text-rose-900 flex items-start gap-2.5">
-                    <Ban className="w-4 h-4 text-rose-600 flex-shrink-0 mt-0.5" />
+                  <div className="bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 rounded-xl p-3 text-xs text-rose-900 dark:text-rose-200 flex items-start gap-2.5">
+                    <Ban className="w-4 h-4 text-rose-600 dark:text-rose-400 flex-shrink-0 mt-0.5" />
                     <div>
                       <strong>Proteção de Itens Bloqueados:</strong> Localizamos <strong>{blockedCount} componente(s)</strong> nesta planilha que foram excluídos anteriormente de outras listas e estão <strong>bloqueados para não serem importados</strong>.
                     </div>
                   </div>
                 )}
 
-                <div className="bg-slate-50 rounded-xl p-3 border border-slate-200 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
+                <div className="bg-slate-50 dark:bg-white/[0.04] rounded-xl p-3 border border-slate-200 dark:border-white/10 text-xs text-slate-600 dark:text-slate-300 flex flex-wrap items-center justify-between gap-2">
                   <span>
-                    Total: <strong className="text-slate-900">{totalItems}</strong> itens encontrados | Selecionados para importar: <strong className="text-emerald-700">{selectedCount}</strong>
+                    Total: <strong className="text-slate-900 dark:text-white">{totalItems}</strong> itens encontrados | Selecionados para importar: <strong className="text-emerald-700 dark:text-emerald-300">{selectedCount}</strong>
                   </span>
                   <div className="flex items-center gap-2">
                     <button
@@ -2805,18 +2921,18 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                         const updated = componentImportPreview.items.map(it => ({ ...it, selected: !it.wasExcluded }));
                         setComponentImportPreview({ ...componentImportPreview, items: updated });
                       }}
-                      className="text-[11px] font-bold text-blue-700 hover:underline"
+                      className="text-[11px] font-bold text-blue-700 dark:text-blue-300 hover:underline cursor-pointer"
                     >
                       Selecionar Não-Bloqueados
                     </button>
-                    <span className="text-slate-300">|</span>
+                    <span className="text-slate-300 dark:text-white/20">|</span>
                     <button
                       type="button"
                       onClick={() => {
                         const updated = componentImportPreview.items.map(it => ({ ...it, selected: false }));
                         setComponentImportPreview({ ...componentImportPreview, items: updated });
                       }}
-                      className="text-[11px] font-bold text-slate-600 hover:underline"
+                      className="text-[11px] font-bold text-slate-600 dark:text-slate-400 hover:underline cursor-pointer"
                     >
                       Desmarcar Todos
                     </button>
@@ -2824,14 +2940,14 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                 </div>
 
                 {/* Filter Tabs */}
-                <div className="flex items-center gap-1 border-b border-slate-200 pb-1 text-xs">
+                <div className="flex items-center gap-1 border-b border-slate-200 dark:border-white/10 pb-1 text-xs">
                   <button
                     type="button"
                     onClick={() => setComponentImportPreview({ ...componentImportPreview, filterTab: 'all' })}
-                    className={`px-3 py-1 rounded-lg font-bold transition ${
+                    className={`px-3 py-1 rounded-lg font-bold transition cursor-pointer ${
                       componentImportPreview.filterTab === 'all'
-                        ? 'bg-slate-800 text-white shadow-xs'
-                        : 'text-slate-500 hover:text-slate-800'
+                        ? 'bg-slate-800 dark:bg-white/20 text-white shadow-xs'
+                        : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'
                     }`}
                   >
                     Todos ({totalItems})
@@ -2839,10 +2955,10 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setComponentImportPreview({ ...componentImportPreview, filterTab: 'ready' })}
-                    className={`px-3 py-1 rounded-lg font-bold transition ${
+                    className={`px-3 py-1 rounded-lg font-bold transition cursor-pointer ${
                       componentImportPreview.filterTab === 'ready'
                         ? 'bg-emerald-600 text-white shadow-xs'
-                        : 'text-slate-500 hover:text-emerald-700'
+                        : 'text-slate-500 dark:text-slate-400 hover:text-emerald-700 dark:hover:text-emerald-300'
                     }`}
                   >
                     A Importar ({selectedCount})
@@ -2851,10 +2967,10 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setComponentImportPreview({ ...componentImportPreview, filterTab: 'excluded' })}
-                      className={`px-3 py-1 rounded-lg font-bold transition ${
+                      className={`px-3 py-1 rounded-lg font-bold transition cursor-pointer ${
                         componentImportPreview.filterTab === 'excluded'
                           ? 'bg-rose-600 text-white shadow-xs'
-                          : 'text-rose-600 hover:text-rose-800'
+                          : 'text-rose-600 dark:text-rose-400 hover:text-rose-800 dark:hover:text-rose-200'
                       }`}
                     >
                       Bloqueados ({blockedCount})
@@ -2863,10 +2979,10 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                 </div>
 
                 {/* Items List Preview Table */}
-                <div className="border border-slate-200 rounded-xl overflow-hidden shadow-xs">
+                <div className="border border-slate-200 dark:border-white/10 rounded-xl overflow-hidden shadow-xs">
                   <div className="max-h-60 overflow-y-auto">
                     <table className="w-full text-left text-xs">
-                      <thead className="bg-slate-100 text-slate-700 font-bold uppercase text-[10px] tracking-wider sticky top-0 border-b border-slate-200">
+                      <thead className="bg-slate-100 dark:bg-[#08132B] text-slate-700 dark:text-slate-300 font-bold uppercase text-[10px] tracking-wider sticky top-0 border-b border-slate-200 dark:border-white/10">
                         <tr>
                           <th className="px-3 py-2 w-10 text-center">Importar</th>
                           <th className="px-3 py-2 w-32">Código (Ref)</th>
@@ -2875,14 +2991,16 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                           <th className="px-3 py-2 w-32">Status</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
                         {displayedItems.map((it, idx) => {
                           const originalIdx = componentImportPreview.items.findIndex(orig => orig === it);
                           return (
                             <tr
                               key={idx}
                               className={`transition ${
-                                it.selected ? 'bg-white hover:bg-emerald-50/30' : 'bg-slate-50/80 opacity-60 hover:opacity-100'
+                                it.selected
+                                  ? 'bg-white dark:bg-[#0B1733] hover:bg-emerald-50/30 dark:hover:bg-emerald-500/10'
+                                  : 'bg-slate-50/80 dark:bg-white/[0.02] opacity-60 hover:opacity-100'
                               }`}
                             >
                               <td className="px-3 py-2 text-center">
@@ -2897,23 +3015,23 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                                   className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer"
                                 />
                               </td>
-                              <td className="px-3 py-2 font-mono font-bold text-slate-800">
+                              <td className="px-3 py-2 font-mono font-bold text-slate-800 dark:text-slate-100">
                                 {it.code}
                               </td>
-                              <td className="px-3 py-2 text-slate-700 font-medium">
+                              <td className="px-3 py-2 text-slate-700 dark:text-slate-300 font-medium">
                                 {it.name}
                               </td>
-                              <td className="px-3 py-2 text-center font-bold text-slate-900">
+                              <td className="px-3 py-2 text-center font-bold text-slate-900 dark:text-white">
                                 {it.quantity}
                               </td>
                               <td className="px-3 py-2">
                                 {it.wasExcluded ? (
-                                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">
+                                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-rose-700 dark:text-rose-200 bg-rose-50 dark:bg-rose-500/15 px-2 py-0.5 rounded-full border border-rose-200 dark:border-rose-500/30">
                                     <Ban className="w-3 h-3" />
                                     <span>Bloqueado</span>
                                   </span>
                                 ) : (
-                                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-500/15 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-500/30">
                                     <span>Pronto</span>
                                   </span>
                                 )}
@@ -2926,8 +3044,8 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                   </div>
                 </div>
 
-                <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-800 flex items-start gap-2">
-                  <div className="font-bold text-amber-900 mt-0.5">Aviso:</div>
+                <div className="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/25 rounded-xl p-3 text-xs text-amber-800 dark:text-amber-200 flex items-start gap-2">
+                  <div className="font-bold text-amber-900 dark:text-amber-100 mt-0.5">Aviso:</div>
                   <div>
                     Você pode <strong>Adicionar</strong> os {selectedCount} itens selecionados aos já existentes ou <strong>Substituir</strong> a lista atual. Itens desmarcados serão memorizados como bloqueados para não entrarem em outras listas.
                   </div>
@@ -2935,11 +3053,11 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
               </div>
 
               {/* Modal Actions */}
-              <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div className="px-6 py-4 bg-slate-50 dark:bg-[#08132B] border-t border-slate-200 dark:border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3">
                 <button
                   type="button"
                   onClick={() => setComponentImportPreview(null)}
-                  className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 transition self-stretch sm:self-auto text-center"
+                  className="px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition self-stretch sm:self-auto text-center cursor-pointer"
                 >
                   Cancelar
                 </button>
@@ -2988,22 +3106,22 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
 
       {/* Persistent Blocked Components Memory Modal */}
       {isExcludedModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm">
+          <div className="bg-white dark:bg-[#0B1733] rounded-2xl shadow-2xl border border-slate-200 dark:border-white/15 w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden text-slate-900 dark:text-slate-100">
             {/* Header */}
-            <div className="px-6 py-4 bg-rose-50 border-b border-rose-100 flex items-center justify-between">
+            <div className="px-6 py-4 bg-rose-50 dark:bg-rose-500/10 border-b border-rose-100 dark:border-white/10 flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-rose-100 flex items-center justify-center text-rose-700">
+                <div className="w-10 h-10 rounded-xl bg-rose-100 dark:bg-rose-500/20 flex items-center justify-center text-rose-700 dark:text-rose-300">
                   <Ban className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-slate-800 flex items-center gap-2">
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                     <span>Memória de Itens Bloqueados</span>
-                    <span className="text-xs bg-rose-200/70 text-rose-800 font-bold px-2 py-0.5 rounded-full">
+                    <span className="text-xs bg-rose-200/70 dark:bg-rose-500/25 text-rose-800 dark:text-rose-200 font-bold px-2 py-0.5 rounded-full">
                       {blockedMemoryList.length} item(ns)
                     </span>
                   </h3>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-600 dark:text-slate-400">
                     Itens excluídos de qualquer máquina ou quadro ficam memorizados para não serem importados nem acrescentados em outras listas
                   </p>
                 </div>
@@ -3011,7 +3129,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
               <button
                 type="button"
                 onClick={() => setIsExcludedModalOpen(false)}
-                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg transition"
+                className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-white rounded-lg transition cursor-pointer"
               >
                 ✕
               </button>
@@ -3019,17 +3137,15 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
 
             {/* Body */}
             <div className="p-6 overflow-y-auto flex-1 space-y-4">
-              {/* Notice */}
-              <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-600 flex items-start gap-2.5">
-                <ShieldAlert className="w-4 h-4 text-rose-600 flex-shrink-0 mt-0.5" />
+              <div className="bg-slate-50 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10 rounded-xl p-3 text-xs text-slate-700 dark:text-slate-300 flex items-start gap-2.5">
+                <ShieldAlert className="w-4 h-4 text-rose-600 dark:text-rose-400 flex-shrink-0 mt-0.5" />
                 <div>
                   <strong>Memória Permanente Ativa:</strong> Mesmo que uma máquina ou lista seja apagada deste pedido, estes itens <strong>não serão importados</strong> de planilhas Excel nem poderão ser acrescentados via Adicionar Rápido em outras listas.
                 </div>
               </div>
 
-              {/* Add manual block input */}
-              <div className="bg-rose-50/50 border border-rose-200/80 rounded-xl p-3 space-y-2">
-                <span className="text-xs font-bold text-rose-900 uppercase tracking-wide block">
+              <div className="bg-rose-50/50 dark:bg-rose-500/10 border border-rose-200/80 dark:border-rose-400/25 rounded-xl p-3 space-y-2">
+                <span className="text-xs font-bold text-rose-900 dark:text-rose-200 uppercase tracking-wide block">
                   Adicionar Código / Descrição para Bloquear Manualmente:
                 </span>
                 <div className="flex flex-col sm:flex-row items-center gap-2">
@@ -3039,19 +3155,19 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                     value={newExcludedCode}
                     onChange={e => setNewExcludedCode(e.target.value)}
                     placeholder="Código (ex: COMP-01, VALV-02)"
-                    className="w-full sm:w-44 border border-rose-300 rounded-lg px-2.5 py-1.5 text-xs font-bold uppercase text-rose-950 bg-white focus:outline-none focus:ring-2 focus:ring-rose-500"
+                    className="w-full sm:w-44 border border-rose-300 dark:border-rose-400/35 rounded-lg px-2.5 py-1.5 text-xs font-mono font-bold uppercase text-rose-950 dark:text-rose-100 bg-white dark:bg-[#071126] focus:outline-none focus:ring-2 focus:ring-rose-500"
                   />
                   <input
                     type="text"
                     value={newExcludedName}
                     onChange={e => setNewExcludedName(e.target.value)}
                     placeholder="Descrição opcional (ou busca automática)"
-                    className="w-full sm:flex-grow border border-rose-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-rose-500"
+                    className="w-full sm:flex-grow border border-rose-300 dark:border-rose-400/35 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 dark:text-slate-100 bg-white dark:bg-[#071126] focus:outline-none focus:ring-2 focus:ring-rose-500"
                   />
                   <button
                     type="button"
                     onClick={handleManualAddExcluded}
-                    className="w-full sm:w-auto px-3.5 py-1.5 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-xs"
+                    className="w-full sm:w-auto px-3.5 py-1.5 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
                   >
                     <Ban className="w-3.5 h-3.5" />
                     <span>Bloquear Item</span>
@@ -3059,7 +3175,6 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                 </div>
               </div>
 
-              {/* Search in blocked items */}
               {blockedMemoryList.length > 0 && (
                 <div className="flex items-center justify-between gap-3">
                   <input
@@ -3067,19 +3182,18 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                     value={blockedSearchQuery}
                     onChange={e => setBlockedSearchQuery(e.target.value)}
                     placeholder="Filtrar itens bloqueados..."
-                    className="w-full sm:w-64 border border-slate-300 rounded-lg px-3 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full sm:w-64 border border-slate-300 dark:border-white/15 rounded-lg px-3 py-1.5 text-xs bg-white dark:bg-[#071126] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
-                  <span className="text-xs text-slate-500">
+                  <span className="text-xs text-slate-600 dark:text-slate-400">
                     Exibindo {blockedMemoryList.filter(it => !blockedSearchQuery || it.code.toLowerCase().includes(blockedSearchQuery.toLowerCase()) || it.name.toLowerCase().includes(blockedSearchQuery.toLowerCase())).length} de {blockedMemoryList.length}
                   </span>
                 </div>
               )}
 
-              {/* Blocked Items Table */}
-              <div className="border border-slate-200 rounded-xl overflow-hidden shadow-xs">
+              <div className="border border-slate-200 dark:border-white/10 rounded-xl overflow-hidden shadow-xs">
                 <div className="max-h-72 overflow-y-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-100 text-slate-700 font-bold uppercase text-[10px] tracking-wider sticky top-0 border-b border-slate-200">
+                    <thead className="bg-slate-100 dark:bg-white/[0.06] text-slate-700 dark:text-slate-200 font-bold uppercase text-[10px] tracking-wider sticky top-0 border-b border-slate-200 dark:border-white/10">
                       <tr>
                         <th className="px-3 py-2.5 w-10 text-center">#</th>
                         <th className="px-3 py-2.5 w-36">Código (Ref)</th>
@@ -3088,10 +3202,10 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                         <th className="px-3 py-2.5 w-24 text-right">Ação</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
                       {blockedMemoryList.length === 0 ? (
                         <tr>
-                          <td colSpan={5} className="px-4 py-8 text-center text-slate-400 italic">
+                          <td colSpan={5} className="px-4 py-8 text-center text-slate-500 dark:text-slate-400 italic">
                             Nenhum item bloqueado na memória no momento. Quando você excluir componentes de qualquer lista, eles aparecerão aqui automaticamente.
                           </td>
                         </tr>
@@ -3099,24 +3213,24 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                         blockedMemoryList
                           .filter(it => !blockedSearchQuery || it.code.toLowerCase().includes(blockedSearchQuery.toLowerCase()) || it.name.toLowerCase().includes(blockedSearchQuery.toLowerCase()))
                           .map((it, idx) => (
-                            <tr key={idx} className="hover:bg-rose-50/40">
+                            <tr key={idx} className="hover:bg-rose-50/40 dark:hover:bg-rose-500/10">
                               <td className="px-3 py-2.5 text-center text-slate-400 font-mono text-[11px]">
                                 {idx + 1}
                               </td>
-                              <td className="px-3 py-2.5 font-mono font-bold text-rose-800">
+                              <td className="px-3 py-2.5 font-mono font-bold text-rose-800 dark:text-rose-300">
                                 {it.code || 'SEM CÓDIGO'}
                               </td>
-                              <td className="px-3 py-2.5 text-slate-700 font-medium">
+                              <td className="px-3 py-2.5 text-slate-800 dark:text-slate-200 font-medium">
                                 {it.name || 'Sem descrição'}
                               </td>
-                              <td className="px-3 py-2.5 text-slate-500 text-[11px]">
+                              <td className="px-3 py-2.5 text-slate-500 dark:text-slate-400 text-[11px]">
                                 {it.from || 'Lista excluída'}
                               </td>
                               <td className="px-3 py-2.5 text-right">
                                 <button
                                   type="button"
                                   onClick={() => handleUnexcludeItem(it.code, it.name)}
-                                  className="px-2 py-1 bg-white hover:bg-slate-100 text-blue-700 hover:text-blue-900 border border-slate-200 rounded-lg text-[11px] font-bold transition shadow-xs"
+                                  className="px-2 py-1 bg-white dark:bg-white/[0.08] hover:bg-slate-100 dark:hover:bg-white/15 text-blue-700 dark:text-blue-300 border border-slate-200 dark:border-white/15 rounded-lg text-[11px] font-bold transition shadow-xs cursor-pointer"
                                   title="Desbloquear este item para permitir importá-lo ou adicioná-lo novamente"
                                 >
                                   Desbloquear
@@ -3132,7 +3246,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
             </div>
 
             {/* Footer */}
-            <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
+            <div className="px-6 py-4 bg-slate-50 dark:bg-white/[0.04] border-t border-slate-200 dark:border-white/10 flex items-center justify-between">
               {blockedMemoryList.length > 0 ? (
                 <button
                   type="button"
@@ -3141,7 +3255,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
                       handleClearAllExcluded();
                     }
                   }}
-                  className="px-3 py-1.5 text-xs font-semibold text-rose-600 hover:text-rose-800 hover:bg-rose-50 rounded-lg transition"
+                  className="px-3 py-1.5 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/15 rounded-lg transition cursor-pointer"
                 >
                   Limpar Toda a Memória
                 </button>
@@ -3150,7 +3264,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
               <button
                 type="button"
                 onClick={() => setIsExcludedModalOpen(false)}
-                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-bold transition shadow-xs"
+                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer"
               >
                 Concluído / Fechar
               </button>
@@ -3158,15 +3272,6 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
           </div>
         </div>
       )}
-
-      {/* Datalist for autocomplete on all code inputs */}
-      <datalist id="catalogDatalist">
-        {catalog.map((c, idx) => (
-          <option key={`${c.code}-${idx}`} value={c.code}>
-            {c.name} ({c.category || 'Geral'})
-          </option>
-        ))}
-      </datalist>
 
     </div>
   );

@@ -77,15 +77,21 @@ export function parseOrderInfoFromEmail(
   ];
 
   for (const pattern of pvPatterns) {
-    const match = fullText.match(pattern);
-    if (match && match[1]) {
-      const candidate = match[1].trim();
-      // Avoid false positives like "PV de teste" or words
-      if (/\d/.test(candidate)) {
-        rawPv = candidate;
-        break;
+    const globalPattern = new RegExp(
+      pattern.source,
+      pattern.flags.includes('g') ? pattern.flags : `${pattern.flags}g`
+    );
+    for (const match of fullText.matchAll(globalPattern)) {
+      if (match[1]) {
+        const candidate = match[1].trim();
+        // Avoid false positives like "PV de teste" or words without numbers
+        if (/\d/.test(candidate)) {
+          rawPv = candidate;
+          break;
+        }
       }
     }
+    if (rawPv) break;
   }
 
   // Format PV cleanly (e.g. ensure starts with PV-)

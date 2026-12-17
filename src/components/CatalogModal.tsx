@@ -153,23 +153,24 @@ export const CatalogModal: React.FC<CatalogModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white w-full max-w-4xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh] animate-in fade-in zoom-in-95 duration-150">
+    <div className="fixed inset-0 bg-slate-950/65 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+      <div className="bg-white/95 dark:bg-[#0B1733]/95 backdrop-blur-2xl w-full max-w-4xl rounded-2xl shadow-2xl border border-slate-200 dark:border-white/15 overflow-hidden flex flex-col max-h-[92vh] text-slate-900 dark:text-slate-100">
         
         {/* Header */}
-        <div className="bg-slate-900 px-6 py-4 flex items-center justify-between text-white border-b border-slate-800">
+        <div className="bg-slate-100/90 dark:bg-[#071126] px-6 py-4 flex items-center justify-between border-b border-slate-200 dark:border-white/10">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-amber-500/20 rounded-lg text-amber-400 border border-amber-500/30">
+            <div className="p-2 bg-amber-500/15 dark:bg-amber-500/20 rounded-xl text-amber-600 dark:text-amber-300 border border-amber-500/25">
               <BookMarked className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-bold text-base text-white">Catálogo de Itens & Códigos</h3>
-              <p className="text-xs text-slate-400">Banco de peças para autopreenchimento por código</p>
+              <h3 className="font-bold text-base text-slate-950 dark:text-white">Catálogo de Itens & Códigos</h3>
+              <p className="text-xs text-slate-600 dark:text-slate-400">Banco de peças para autopreenchimento por código</p>
             </div>
           </div>
           <button 
+            type="button"
             onClick={onClose}
-            className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition"
+            className="text-slate-500 hover:text-slate-950 dark:text-slate-400 dark:hover:text-white p-1.5 rounded-lg hover:bg-slate-200/70 dark:hover:bg-white/10 transition cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -179,13 +180,13 @@ export const CatalogModal: React.FC<CatalogModalProps> = ({
         <div className="p-6 overflow-y-auto space-y-6">
           
           {/* Excel Integration Banner */}
-          <div className="bg-emerald-50/80 border border-emerald-200 p-4 rounded-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div className="bg-emerald-50/80 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-400/25 p-4 rounded-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div className="space-y-1">
-              <h4 className="text-sm font-bold text-emerald-950 flex items-center gap-2">
-                <FileSpreadsheet className="w-5 h-5 text-emerald-600" />
+              <h4 className="text-sm font-bold text-emerald-950 dark:text-emerald-200 flex items-center gap-2">
+                <FileSpreadsheet className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
                 Importar e Exportar Catálogo com Excel
               </h4>
-              <p className="text-xs text-emerald-800 leading-relaxed">
+              <p className="text-xs text-emerald-800 dark:text-emerald-300/90 leading-relaxed">
                 Carregue arquivos <strong>.xlsx</strong> ou <strong>.xls</strong> contendo colunas como <code>Código</code>, <code>Nome / Descrição</code>, <code>Categoria</code> e <code>Unidade</code>.
               </p>
             </div>
@@ -194,18 +195,18 @@ export const CatalogModal: React.FC<CatalogModalProps> = ({
               <button
                 type="button"
                 onClick={downloadCatalogTemplate}
-                className="px-3 py-2 bg-white hover:bg-emerald-100 text-emerald-800 text-xs font-semibold rounded-lg border border-emerald-300 transition flex items-center gap-1.5 shadow-sm"
+                className="px-3 py-2 bg-white hover:bg-emerald-100 dark:bg-white/[0.06] dark:hover:bg-white/10 text-emerald-800 dark:text-emerald-200 text-xs font-semibold rounded-lg border border-emerald-300 dark:border-emerald-400/30 transition flex items-center gap-1.5 shadow-sm cursor-pointer"
               >
-                <Download className="w-4 h-4 text-emerald-700" />
+                <Download className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />
                 <span>Modelo Excel</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => exportCatalogToExcel(catalog)}
-                className="px-3 py-2 bg-white hover:bg-emerald-100 text-emerald-800 text-xs font-semibold rounded-lg border border-emerald-300 transition flex items-center gap-1.5 shadow-sm"
+                className="px-3 py-2 bg-white hover:bg-emerald-100 dark:bg-white/[0.06] dark:hover:bg-white/10 text-emerald-800 dark:text-emerald-200 text-xs font-semibold rounded-lg border border-emerald-300 dark:border-emerald-400/30 transition flex items-center gap-1.5 shadow-sm cursor-pointer"
               >
-                <FileSpreadsheet className="w-4 h-4 text-emerald-700" />
+                <FileSpreadsheet className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />
                 <span>Exportar (.xlsx)</span>
               </button>
 
@@ -219,7 +220,7 @@ export const CatalogModal: React.FC<CatalogModalProps> = ({
               <button
                 type="button"
                 onClick={() => excelInputRef.current?.click()}
-                className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg shadow-sm transition flex items-center gap-1.5 active:scale-95"
+                className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg shadow-sm transition flex items-center gap-1.5 active:scale-95 cursor-pointer"
               >
                 <Upload className="w-4 h-4" />
                 <span>Carregar Excel</span>
@@ -228,9 +229,9 @@ export const CatalogModal: React.FC<CatalogModalProps> = ({
           </div>
 
           {/* Quick Manual Item Add Form */}
-          <div className="bg-slate-50 border border-slate-200 p-4 rounded-xl space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-              <Plus className="w-4 h-4 text-blue-600" />
+          <div className="bg-slate-50 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10 p-4 rounded-xl space-y-3">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+              <Plus className="w-4 h-4 text-blue-600 dark:text-blue-400" />
               <span>Cadastrar Novo Item Manualmente</span>
             </h4>
             
@@ -242,7 +243,7 @@ export const CatalogModal: React.FC<CatalogModalProps> = ({
                   value={code}
                   onChange={e => setCode(e.target.value.toUpperCase())}
                   required
-                  className="w-full border border-slate-300 rounded-lg p-2 text-xs font-bold uppercase text-blue-700 bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  className="w-full border border-slate-300 dark:border-white/15 rounded-lg p-2 text-xs font-mono font-bold uppercase text-blue-700 dark:text-blue-300 bg-white dark:bg-[#08132B] focus:ring-2 focus:ring-blue-500 focus:outline-none"
                 />
               </div>
 
@@ -253,7 +254,7 @@ export const CatalogModal: React.FC<CatalogModalProps> = ({
                   value={name}
                   onChange={e => setName(e.target.value)}
                   required
-                  className="w-full border border-slate-300 rounded-lg p-2 text-xs text-slate-800 bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  className="w-full border border-slate-300 dark:border-white/15 rounded-lg p-2 text-xs text-slate-800 dark:text-white bg-white dark:bg-[#08132B] focus:ring-2 focus:ring-blue-500 focus:outline-none"
                 />
               </div>
 
@@ -261,7 +262,7 @@ export const CatalogModal: React.FC<CatalogModalProps> = ({
                 <select
                   value={category}
                   onChange={e => setCategory(e.target.value)}
-                  className="w-full border border-slate-300 rounded-lg p-2 text-xs bg-white text-slate-700 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  className="w-full border border-slate-300 dark:border-white/15 rounded-lg p-2 text-xs bg-white dark:bg-[#08132B] text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-blue-500 focus:outline-none"
                 >
                   <option value="Máquinas">Máquinas</option>
                   <option value="Quadros">Quadros</option>
@@ -277,14 +278,14 @@ export const CatalogModal: React.FC<CatalogModalProps> = ({
                   placeholder="Unidade"
                   value={unit}
                   onChange={e => setUnit(e.target.value.toUpperCase())}
-                  className="w-full border border-slate-300 rounded-lg p-2 text-xs text-center uppercase bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  className="w-full border border-slate-300 dark:border-white/15 rounded-lg p-2 text-xs text-center uppercase bg-white dark:bg-[#08132B] text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:outline-none"
                 />
               </div>
 
               <div className="sm:col-span-2">
                 <button
                   type="submit"
-                  className="w-full py-2 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs rounded-lg transition shadow-sm flex items-center justify-center gap-1 active:scale-95"
+                  className="w-full py-2 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs rounded-lg transition shadow-sm flex items-center justify-center gap-1 active:scale-95 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Salvar</span>
@@ -297,10 +298,10 @@ export const CatalogModal: React.FC<CatalogModalProps> = ({
           <div>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
               <div className="flex items-center gap-2">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                   Itens Cadastrados no Banco
                 </h4>
-                <span className="bg-slate-100 text-slate-700 text-xs px-2 py-0.5 rounded-full font-bold">
+                <span className="bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 text-xs px-2 py-0.5 rounded-full font-bold font-mono tabular-nums">
                   {filteredCatalog.length} de {catalog.length}
                 </span>
               </div>
@@ -314,14 +315,14 @@ export const CatalogModal: React.FC<CatalogModalProps> = ({
                     value={searchTerm}
                     onChange={e => setSearchTerm(e.target.value)}
                     placeholder="Filtrar código, nome..."
-                    className="border border-slate-300 rounded-lg pl-8 pr-3 py-1 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none w-44"
+                    className="border border-slate-300 dark:border-white/15 rounded-lg pl-8 pr-3 py-1 text-xs bg-white dark:bg-[#08132B] text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:outline-none w-44"
                   />
                 </div>
 
                 <select
                   value={selectedCategory}
                   onChange={e => setSelectedCategory(e.target.value)}
-                  className="border border-slate-300 rounded-lg px-2.5 py-1 text-xs text-slate-700 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  className="border border-slate-300 dark:border-white/15 rounded-lg px-2.5 py-1 text-xs bg-white dark:bg-[#08132B] text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-blue-500 focus:outline-none"
                 >
                   <option value="ALL">Todas Categorias</option>
                   {categories.map(cat => (
@@ -331,9 +332,9 @@ export const CatalogModal: React.FC<CatalogModalProps> = ({
               </div>
             </div>
 
-            <div className="border border-slate-200 rounded-xl overflow-hidden max-h-64 overflow-y-auto">
+            <div className="border border-slate-200 dark:border-white/10 rounded-xl overflow-hidden max-h-64 overflow-y-auto">
               <table className="w-full text-left text-xs border-collapse">
-                <thead className="bg-slate-100 text-slate-600 font-semibold uppercase border-b border-slate-200 sticky top-0 z-10">
+                <thead className="bg-slate-100 dark:bg-[#071126] text-slate-600 dark:text-slate-300 font-semibold uppercase border-b border-slate-200 dark:border-white/10 sticky top-0 z-10">
                   <tr>
                     <th className="p-2.5 w-32">Código</th>
                     <th className="p-2.5">Descrição / Nome do Item</th>
@@ -342,7 +343,7 @@ export const CatalogModal: React.FC<CatalogModalProps> = ({
                     <th className="p-2.5 text-right w-16">Ação</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 bg-white">
+                <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06] bg-white dark:bg-[#0B1733]">
                   {filteredCatalog.length === 0 ? (
                     <tr>
                       <td colSpan={5} className="p-6 text-center text-slate-400">
@@ -351,26 +352,26 @@ export const CatalogModal: React.FC<CatalogModalProps> = ({
                     </tr>
                   ) : (
                     filteredCatalog.map(item => (
-                      <tr key={item.code} className="hover:bg-slate-50 transition">
-                        <td className="p-2.5 font-bold text-blue-600">
+                      <tr key={item.code} className="hover:bg-slate-50 dark:hover:bg-white/[0.04] transition">
+                        <td className="p-2.5 font-mono font-bold text-blue-600 dark:text-blue-300">
                           {item.code}
                         </td>
-                        <td className="p-2.5 text-slate-800 font-medium">
+                        <td className="p-2.5 text-slate-800 dark:text-slate-200 font-medium">
                           {item.name}
                         </td>
                         <td className="p-2.5">
-                          <span className="px-2 py-0.5 bg-slate-100 text-slate-700 rounded text-[11px] font-medium border border-slate-200">
+                          <span className="px-2 py-0.5 bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-300 rounded text-[11px] font-medium border border-slate-200 dark:border-white/10">
                             {item.category || 'Geral'}
                           </span>
                         </td>
-                        <td className="p-2.5 text-center text-slate-500 font-mono text-[11px]">
+                        <td className="p-2.5 text-center text-slate-500 dark:text-slate-400 font-mono text-[11px]">
                           {item.unit || 'UN'}
                         </td>
                         <td className="p-2.5 text-right">
                           <button
                             type="button"
                             onClick={() => handleRemoveItem(item.code)}
-                            className="p-1 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded transition"
+                            className="p-1 text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/15 rounded transition cursor-pointer"
                             title="Excluir do catálogo"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -387,23 +388,23 @@ export const CatalogModal: React.FC<CatalogModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="bg-slate-50 px-6 py-3 border-t border-slate-200 flex items-center justify-between">
+        <div className="bg-slate-50 dark:bg-[#071126] px-6 py-3 border-t border-slate-200 dark:border-white/10 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={handleClearCatalog}
-              className="text-xs text-red-600 hover:text-red-700 hover:underline font-semibold flex items-center gap-1"
+              className="text-xs text-red-600 dark:text-red-400 hover:underline font-semibold flex items-center gap-1 cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>Limpar Catálogo</span>
             </button>
-            <span className="text-slate-300">|</span>
+            <span className="text-slate-300 dark:text-white/20">|</span>
             <button
               type="button"
               onClick={handleResetDefault}
-              className="text-xs text-slate-600 hover:text-slate-900 hover:underline font-medium flex items-center gap-1"
+              className="text-xs text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:underline font-medium flex items-center gap-1 cursor-pointer"
             >
-              <RotateCcw className="w-3.5 h-3.5 text-slate-500" />
+              <RotateCcw className="w-3.5 h-3.5" />
               <span>Restaurar Padrão</span>
             </button>
           </div>
@@ -411,7 +412,7 @@ export const CatalogModal: React.FC<CatalogModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-1.5 text-xs font-semibold bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition"
+            className="px-4 py-1.5 text-xs font-semibold bg-slate-900 dark:bg-blue-600 text-white rounded-lg hover:bg-slate-800 dark:hover:bg-blue-500 transition cursor-pointer"
           >
             Concluir
           </button>

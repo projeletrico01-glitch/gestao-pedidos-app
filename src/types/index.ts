@@ -62,11 +62,12 @@ export interface CatalogItem {
   price?: number;
 }
 
-export type ViewMode = 'table' | 'kanban' | 'calendar';
+export type ViewMode = 'table' | 'kanban' | 'results' | 'calendar';
 
 export type LayoutMode = 'sidebar' | 'topbar';
 export type ThemeMode = 'light' | 'dark';
 export type DensityMode = 'comfortable' | 'compact';
+export type FontMode = 'jakarta' | 'dmsans' | 'ibmplex';
 export type EnvironmentDisplayMode = 'tabs' | 'cards';
 
 export interface ToastMessage {

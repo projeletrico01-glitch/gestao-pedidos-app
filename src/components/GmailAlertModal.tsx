@@ -35,6 +35,7 @@ import {
   acknowledgeAlert, 
   fetchRecentEmailsFromSenders, 
   getProcessedEmailsHistory,
+  loadDemoEmailHistory,
   saveProcessedEmailToHistory,
   clearProcessedHistory,
   GmailAlertItem,
@@ -473,7 +474,7 @@ export const GmailAlertModal: React.FC<GmailAlertModalProps> = ({
                     value={newSenderInput}
                     onChange={e => setNewSenderInput(e.target.value)}
                     placeholder="Ex: cliente@empresa.com.br, compras@termoprol.com.br"
-                    className="flex-grow border border-slate-300 dark:border-slate-700 dark:bg-slate-900 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="flex-grow border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                   <button
                     type="submit"
@@ -732,7 +733,7 @@ export const GmailAlertModal: React.FC<GmailAlertModalProps> = ({
                           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
                             {/* PV */}
                             <div className="bg-white dark:bg-slate-800 p-2 rounded-lg border border-slate-200 dark:border-slate-700">
-                              <span className="text-[10px] text-slate-400 dark:text-slate-500 font-bold block flex items-center gap-1">
+                              <span className="text-[10px] text-slate-400 dark:text-slate-500 font-bold flex items-center gap-1">
                                 <Hash className="w-3 h-3 text-blue-500" />
                                 Pedido de Venda (PV)
                               </span>
@@ -743,7 +744,7 @@ export const GmailAlertModal: React.FC<GmailAlertModalProps> = ({
 
                             {/* Cliente */}
                             <div className="bg-white dark:bg-slate-800 p-2 rounded-lg border border-slate-200 dark:border-slate-700">
-                              <span className="text-[10px] text-slate-400 dark:text-slate-500 font-bold block flex items-center gap-1">
+                              <span className="text-[10px] text-slate-400 dark:text-slate-500 font-bold flex items-center gap-1">
                                 <Building2 className="w-3 h-3 text-emerald-500" />
                                 Cliente / Razão Social
                               </span>
@@ -754,7 +755,7 @@ export const GmailAlertModal: React.FC<GmailAlertModalProps> = ({
 
                             {/* Prazo de Embarque */}
                             <div className="bg-white dark:bg-slate-800 p-2 rounded-lg border border-slate-200 dark:border-slate-700">
-                              <span className="text-[10px] text-slate-400 dark:text-slate-500 font-bold block flex items-center gap-1">
+                              <span className="text-[10px] text-slate-400 dark:text-slate-500 font-bold flex items-center gap-1">
                                 <Calendar className="w-3 h-3 text-amber-500" />
                                 Prazo de Embarque
                               </span>
@@ -858,7 +859,7 @@ export const GmailAlertModal: React.FC<GmailAlertModalProps> = ({
                       <button
                         type="button"
                         onClick={() => {
-                          const demo = getProcessedEmailsHistory();
+                          const demo = loadDemoEmailHistory();
                           setEmailHistory(demo);
                           onShowToast('Exemplos de e-mails de demonstração carregados.', 'info');
                         }}

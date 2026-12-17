@@ -11,6 +11,15 @@ export interface PrintProductionSheetProps {
   onShowToast?: (msg: string, type?: 'success' | 'info' | 'warning' | 'error') => void;
 }
 
+function escapeHtml(val: unknown): string {
+  return String(val ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 // Generates a self-contained, clean HTML printable document
 export function generateStandaloneSheetHtml(order: Order): string {
   const remaining = calculateRemainingDays(order.deliveryDate, order.status);
@@ -19,7 +28,7 @@ export function generateStandaloneSheetHtml(order: Order): string {
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <title>Ficha de Confecção - ${order.orderNumber}</title>
+  <title>Ficha de Confecção - ${escapeHtml(order.orderNumber)}</title>
   <style>
     @page { size: A4; margin: 15mm; }
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; color: #111; line-height: 1.4; margin: 0; padding: 20px; font-size: 11pt; background: #fff; }
@@ -32,7 +41,7 @@ export function generateStandaloneSheetHtml(order: Order): string {
     .info-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 12px; margin-bottom: 24px; font-size: 10pt; }
     .info-item .label { font-size: 8pt; font-weight: bold; text-transform: uppercase; color: #64748b; margin-bottom: 2px; }
     .info-item .val { font-weight: bold; color: #0f172a; }
-    .notes-box { grid-column: span 5; border-top: 1px solid #e2e8f0; padding-top: 8px; margin-top: 4px; font-size: 9.5pt; color: #334155; }
+    .notes-box { grid-column: span 5; border-top: 1px solid #e2e8f0; padding-top: 8px; margin-top: 4px; font-size: 9.5pt; color: #334155; white-space: pre-line; }
     .env-card { border: 1.5px solid #94a3b8; border-radius: 8px; margin-bottom: 20px; page-break-inside: avoid; }
     .env-header { background: #f1f5f9; padding: 10px 14px; border-bottom: 1px solid #cbd5e1; display: flex; justify-content: space-between; align-items: center; }
     .env-name { font-weight: 800; font-size: 11pt; text-transform: uppercase; color: #0f172a; }
@@ -55,34 +64,34 @@ export function generateStandaloneSheetHtml(order: Order): string {
   <div class="header">
     <div class="brand">TERMO<span>PROL</span></div>
     <div class="order-title">
-      <div class="sub">Ordem de Produção & Confecção</div>
-      <div class="num">${order.orderNumber}</div>
-      <div style="font-size: 8.5pt; color: #64748b;">Emitido em: ${new Date().toLocaleDateString('pt-BR')}</div>
+      <div class="sub">Ordem de Produção &amp; Confecção</div>
+      <div class="num">${escapeHtml(order.orderNumber)}</div>
+      <div style="font-size: 8.5pt; color: #64748b;">Emitido em: ${escapeHtml(new Date().toLocaleDateString('pt-BR'))}</div>
     </div>
   </div>
 
   <div class="info-grid">
     <div class="info-item">
       <div class="label">Cliente / Razão Social:</div>
-      <div class="val">${order.customer}</div>
+      <div class="val">${escapeHtml(order.customer)}</div>
     </div>
     <div class="info-item">
       <div class="label">AppSheet:</div>
-      <div class="val">${order.appSheet}</div>
+      <div class="val">${escapeHtml(order.appSheet)}</div>
     </div>
     <div class="info-item">
       <div class="label">Supervisório:</div>
-      <div class="val" style="color: ${order.supervisory === 'SIM' ? '#0369a1' : '#334155'}; font-weight: ${order.supervisory === 'SIM' ? '900' : 'bold'};">${order.supervisory || 'NÃO'}</div>
+      <div class="val" style="color: ${order.supervisory === 'SIM' ? '#0369a1' : '#334155'}; font-weight: ${order.supervisory === 'SIM' ? '900' : 'bold'};">${escapeHtml(order.supervisory || 'NÃO')}</div>
     </div>
     <div class="info-item">
       <div class="label">Status:</div>
-      <div class="val">${order.status}</div>
+      <div class="val">${escapeHtml(order.status)}</div>
     </div>
     <div class="info-item">
       <div class="label">Data de Entrega:</div>
-      <div class="val">${formatDateBR(order.deliveryDate)} (${remaining.text})</div>
+      <div class="val">${escapeHtml(formatDateBR(order.deliveryDate))} (${escapeHtml(remaining.text)})</div>
     </div>
-    ${order.notes ? `<div class="notes-box"><strong>Observações:</strong> ${order.notes}</div>` : ''}
+    ${order.notes ? `<div class="notes-box"><strong>Observações:</strong> ${escapeHtml(order.notes)}</div>` : ''}
   </div>
 
   <h3 style="font-size: 11pt; text-transform: uppercase; font-weight: 800; border-bottom: 2px solid #0f172a; padding-bottom: 4px; margin-bottom: 14px;">
@@ -92,32 +101,32 @@ export function generateStandaloneSheetHtml(order: Order): string {
   ${(order.environments || []).map((env, idx) => `
     <div class="env-card">
       <div class="env-header">
-        <span class="env-name">Ambiente ${idx + 1}: ${env.name}</span>
+        <span class="env-name">Ambiente ${idx + 1}: ${escapeHtml(env.name)}</span>
         <div class="env-meta">
-          <span><strong>Temp:</strong> ${env.operatingTemperature || 'Não informada'}</span>
-          <span><strong>Distância:</strong> ${env.evaporatorDistance || 'Não informada'}</span>
+          <span><strong>Temp:</strong> ${escapeHtml(env.operatingTemperature || 'Não informada')}</span>
+          <span><strong>Distância:</strong> ${escapeHtml(env.evaporatorDistance || 'Não informada')}</span>
         </div>
       </div>
       <div class="env-body">
         ${(env.machineModelCode || env.panelModelCode) ? `
           <div style="background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 10px; margin-bottom: 10px; font-size: 8.5pt; display: flex; flex-wrap: wrap; gap: 14px;">
-            ${env.machineModelCode ? `<div><span style="color: #64748b; font-weight: bold; text-transform: uppercase;">Modelo Máquina (Linha T):</span> <span style="font-family: monospace; font-weight: 800; color: #1e3a8a; background: #e0f2fe; padding: 2px 6px; border-radius: 4px;">${env.machineModelCode}</span></div>` : ''}
-            ${env.panelModelCode ? `<div><span style="color: #64748b; font-weight: bold; text-transform: uppercase;">Quadro de Comando (QC/QF):</span> <span style="font-family: monospace; font-weight: 800; color: #92400e; background: #fef3c7; padding: 2px 6px; border-radius: 4px;">${env.panelModelCode}</span></div>` : ''}
+            ${env.machineModelCode ? `<div><span style="color: #64748b; font-weight: bold; text-transform: uppercase;">Modelo Máquina (Linha T):</span> <span style="font-family: monospace; font-weight: 800; color: #1e3a8a; background: #e0f2fe; padding: 2px 6px; border-radius: 4px;">${escapeHtml(env.machineModelCode)}</span></div>` : ''}
+            ${env.panelModelCode ? `<div><span style="color: #64748b; font-weight: bold; text-transform: uppercase;">Quadro de Comando (QC/QF):</span> <span style="font-family: monospace; font-weight: 800; color: #92400e; background: #fef3c7; padding: 2px 6px; border-radius: 4px;">${escapeHtml(env.panelModelCode)}</span></div>` : ''}
           </div>
         ` : ''}
-        <div class="section-title">Máquinas & Equipamentos (${env.machines?.length || 0})</div>
+        <div class="section-title">Máquinas &amp; Equipamentos (${env.machines?.length || 0})</div>
         ${(env.machines || []).map(m => `
           <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px; margin-bottom: 8px;">
             <div style="font-weight: 800; display: flex; justify-content: space-between;">
-              <span>${m.quantity || 1}x ${m.name || 'Máquina'}</span>
+              <span>${m.quantity || 1}x ${escapeHtml(m.name || 'Máquina')}</span>
               <span class="chk">[ ] Conferido</span>
             </div>
             ${(m.items || []).map(it => `
               <div class="item-row" style="margin-left: 12px; font-size: 9.5pt;">
                 <span>
                   <span class="item-qty">${it.quantity || 1}x</span>
-                  ${it.code ? `<span class="item-code">[${it.code}]</span>` : ''}
-                  ${it.name}
+                  ${it.code ? `<span class="item-code">[${escapeHtml(it.code)}]</span>` : ''}
+                  ${escapeHtml(it.name)}
                 </span>
                 <span class="chk">[ ]</span>
               </div>
@@ -128,15 +137,15 @@ export function generateStandaloneSheetHtml(order: Order): string {
         <div class="section-title">Quadro de Comando</div>
         <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px; margin-bottom: 8px;">
           <div style="font-weight: 800; display: flex; justify-content: space-between;">
-            <span>${env.panel?.description || 'Quadro de comando não especificado'}</span>
+            <span>${escapeHtml(env.panel?.description || 'Quadro de comando não especificado')}</span>
             <span class="chk">[ ] Conferido</span>
           </div>
           ${(env.panel?.items || []).map(p => `
             <div class="item-row" style="margin-left: 12px; font-size: 9.5pt;">
               <span>
                 <span class="item-qty">${p.quantity || 1}x</span>
-                ${p.code ? `<span class="item-code">[${p.code}]</span>` : ''}
-                ${p.name}
+                ${p.code ? `<span class="item-code">[${escapeHtml(p.code)}]</span>` : ''}
+                ${escapeHtml(p.name)}
               </span>
               <span class="chk">[ ]</span>
             </div>
@@ -144,14 +153,14 @@ export function generateStandaloneSheetHtml(order: Order): string {
         </div>
 
         ${env.accessories && env.accessories.length > 0 ? `
-          <div class="section-title">Acessórios & Periféricos</div>
+          <div class="section-title">Acessórios &amp; Periféricos</div>
           <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px;">
             ${env.accessories.map(acc => `
               <div class="item-row">
                 <span>
                   <span class="item-qty">${acc.quantity || 1}x</span>
-                  ${acc.code ? `<span class="item-code">[${acc.code}]</span>` : ''}
-                  ${acc.name}
+                  ${acc.code ? `<span class="item-code">[${escapeHtml(acc.code)}]</span>` : ''}
+                  ${escapeHtml(acc.name)}
                 </span>
                 <span class="chk">[ ]</span>
               </div>
@@ -283,8 +292,8 @@ export const PrintProductionSheet: React.FC<PrintProductionSheetProps> = ({
         </div>
         {order.notes && (
           <div className="col-span-2 sm:col-span-5 pt-2 border-t border-gray-200 mt-2">
-            <span className="font-bold text-gray-600">Observações: </span>
-            <span>{order.notes}</span>
+            <span className="font-bold text-gray-600 block mb-0.5">Observações:</span>
+            <span className="whitespace-pre-line font-mono text-[11px] leading-relaxed block">{order.notes}</span>
           </div>
         )}
       </div>
@@ -461,20 +470,20 @@ export const PrintProductionSheet: React.FC<PrintProductionSheetProps> = ({
     <>
       {/* Interactive Modal for Preview, Direct Print and Standalone Download */}
       {isOpen && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex flex-col p-2 sm:p-4 no-print overflow-y-auto animate-in fade-in duration-150">
-          <div className="bg-slate-900 border border-slate-700 max-w-5xl w-full mx-auto rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[96vh]">
+        <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex flex-col p-2 sm:p-4 no-print overflow-y-auto animate-in fade-in duration-150">
+          <div className="bg-white/95 dark:bg-[#0B1733] border border-slate-200 dark:border-white/15 max-w-5xl w-full mx-auto rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[96vh]">
             
             {/* Modal Header Toolbar */}
-            <div className="px-5 py-3.5 bg-slate-950 border-b border-slate-800 flex items-center justify-between text-white flex-shrink-0 gap-3">
+            <div className="px-5 py-3.5 bg-slate-100/90 dark:bg-[#071024] border-b border-slate-200 dark:border-white/10 flex items-center justify-between text-slate-900 dark:text-white flex-shrink-0 gap-3">
               <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-blue-600/20 text-blue-400 rounded-lg border border-blue-500/30">
+                <div className="p-2 bg-blue-600/15 dark:bg-blue-600/20 text-blue-600 dark:text-blue-400 rounded-lg border border-blue-500/25 dark:border-blue-500/30">
                   <Printer className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-sm sm:text-base text-white">
+                  <h3 className="font-bold text-sm sm:text-base text-slate-950 dark:text-white">
                     Ficha de Confecção & Ordem de Produção
                   </h3>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-slate-600 dark:text-slate-400">
                     Pedido {order.orderNumber} • {order.customer}
                   </p>
                 </div>
@@ -484,7 +493,7 @@ export const PrintProductionSheet: React.FC<PrintProductionSheetProps> = ({
                 <button
                   type="button"
                   onClick={handlePrint}
-                  className="px-3.5 py-1.5 text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white rounded-xl shadow-sm transition flex items-center gap-1.5 active:scale-95"
+                  className="px-3.5 py-1.5 text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white rounded-xl shadow-sm transition flex items-center gap-1.5 active:scale-95 cursor-pointer"
                   title="Abrir diálogo de impressão do navegador"
                 >
                   <Printer className="w-4 h-4" />
@@ -494,17 +503,17 @@ export const PrintProductionSheet: React.FC<PrintProductionSheetProps> = ({
                 <button
                   type="button"
                   onClick={handlePrintInNewWindow}
-                  className="px-3.5 py-1.5 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white rounded-xl border border-slate-700 transition flex items-center gap-1.5 active:scale-95"
+                  className="px-3.5 py-1.5 text-xs font-semibold bg-white hover:bg-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/10 text-slate-800 dark:text-slate-200 rounded-xl border border-slate-300 dark:border-white/15 transition flex items-center gap-1.5 active:scale-95 cursor-pointer"
                   title="Abrir ficha limpa em nova janela para impressão"
                 >
-                  <ExternalLink className="w-3.5 h-3.5 text-blue-400" />
+                  <ExternalLink className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                   <span className="hidden sm:inline">Nova Janela</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={handleDownloadHtml}
-                  className="px-3.5 py-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl shadow-sm transition flex items-center gap-1.5 active:scale-95"
+                  className="px-3.5 py-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl shadow-sm transition flex items-center gap-1.5 active:scale-95 cursor-pointer"
                   title="Baixar arquivo HTML com formatação de impressão"
                 >
                   <Download className="w-4 h-4" />
@@ -515,7 +524,7 @@ export const PrintProductionSheet: React.FC<PrintProductionSheetProps> = ({
                   <button
                     type="button"
                     onClick={onClose}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition ml-1"
+                    className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-white/10 transition ml-1 cursor-pointer"
                     title="Fechar visualização"
                   >
                     <X className="w-5 h-5" />
