@@ -127,18 +127,18 @@ export const OrderResultsMatrix: React.FC<OrderResultsMatrixProps> = ({
 
   const getScoreBlockClass = (score: number, active: boolean) => {
     if (!active || score === 0) {
-      return 'glass-hatch border border-slate-200/60 dark:border-white/[0.05] text-slate-400 dark:text-slate-600';
+      return 'glass-hatch border border-[#132338]/10 dark:border-[#E3E8EE]/[0.06] text-slate-400 dark:text-slate-500';
     }
     if (score >= 95) {
-      return 'bg-blue-500 text-white shadow-[0_0_18px_-4px_rgba(59,130,246,0.55)] border border-blue-400/50';
+      return 'bg-[#E0A24A] text-[#132338] font-extrabold shadow-[0_0_18px_-4px_rgba(224,162,74,0.55)] border border-[#EBB364]/70';
     }
     if (score >= 70) {
-      return 'bg-blue-600/80 dark:bg-blue-500/75 text-white border border-blue-400/40';
+      return 'bg-[#132338] text-[#E0A24A] dark:bg-[#E0A24A]/75 dark:text-[#132338] border border-[#E0A24A]/40';
     }
     if (score >= 45) {
-      return 'bg-blue-600/55 dark:bg-blue-500/45 text-white dark:text-blue-100 border border-blue-400/25';
+      return 'bg-[#132338]/80 dark:bg-[#1E3554] text-[#E3E8EE] border border-[#E0A24A]/25';
     }
-    return 'bg-blue-600/30 dark:bg-blue-500/25 text-blue-950 dark:text-blue-200 border border-blue-400/20';
+    return 'bg-[#132338]/20 dark:bg-[#162942] text-[#132338] dark:text-[#B4C1D1] border border-[#132338]/15 dark:border-[#E3E8EE]/10';
   };
 
   return (
@@ -151,14 +151,14 @@ export const OrderResultsMatrix: React.FC<OrderResultsMatrixProps> = ({
           transition={{ duration: 0.22, delay: 0.02, ease: [0.16, 1, 0.3, 1] }}
           className="glass-card rounded-2xl p-5"
         >
-          <div className="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-400">
-            <Clock className="w-3.5 h-3.5 text-blue-500" />
+          <div className="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-[#B4C1D1]">
+            <Clock className="w-3.5 h-3.5 text-[#9E6614] dark:text-[#E0A24A]" />
             <span>Em Produção</span>
           </div>
-          <div className="mt-2.5 text-2xl sm:text-3xl font-bold tracking-tight text-slate-950 dark:text-white tabular-nums">
+          <div className="mt-2.5 text-2xl sm:text-3xl font-bold tracking-tight text-[#132338] dark:text-white tabular-nums">
             {metrics.active} {metrics.active === 1 ? 'pedido' : 'pedidos'}
           </div>
-          <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-400">
+          <p className="mt-1.5 text-xs text-slate-600 dark:text-[#B4C1D1]">
             {metrics.totalMachines} máquinas · {metrics.totalEnvs} ambientes
           </p>
         </motion.div>
@@ -189,19 +189,19 @@ export const OrderResultsMatrix: React.FC<OrderResultsMatrixProps> = ({
           transition={{ duration: 0.22, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
           className="glass-card rounded-2xl p-5 text-left cursor-pointer group"
         >
-          <div className="flex items-center justify-between text-xs font-medium text-slate-600 dark:text-slate-400">
+          <div className="flex items-center justify-between text-xs font-medium text-slate-600 dark:text-[#B4C1D1]">
             <span className="flex items-center gap-2">
               <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
               <span>Prazo Inferior a 15 Dias</span>
             </span>
-            <span className="text-[11px] font-semibold text-blue-600 dark:text-blue-400 opacity-0 group-hover:opacity-100 transition-opacity">
+            <span className="text-[11px] font-semibold text-[#9E6614] dark:text-[#E0A24A] opacity-0 group-hover:opacity-100 transition-opacity">
               Filtrar →
             </span>
           </div>
           <div className="mt-2.5 text-2xl sm:text-3xl font-bold tracking-tight text-amber-700 dark:text-amber-300 tabular-nums">
             {metrics.under15Count} {metrics.under15Count === 1 ? 'alerta' : 'alertas'}
           </div>
-          <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-400 truncate">
+          <p className="mt-1.5 text-xs text-slate-600 dark:text-[#B4C1D1] truncate">
             {metrics.earliestUrgent
               ? `Próximo: ${metrics.earliestUrgent.orderNumber} (${formatDateBR(metrics.earliestUrgent.deliveryDate)})`
               : 'Nenhum prazo crítico aberto'}
@@ -214,14 +214,14 @@ export const OrderResultsMatrix: React.FC<OrderResultsMatrixProps> = ({
           transition={{ duration: 0.22, delay: 0.14, ease: [0.16, 1, 0.3, 1] }}
           className="glass-card rounded-2xl p-5"
         >
-          <div className="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-400">
-            <Sparkles className="w-3.5 h-3.5 text-cyan-500" />
+          <div className="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-[#B4C1D1]">
+            <Sparkles className="w-3.5 h-3.5 text-[#9E6614] dark:text-[#E0A24A]" />
             <span>Maior Volume</span>
           </div>
-          <div className="mt-2.5 text-2xl sm:text-3xl font-bold tracking-tight text-slate-950 dark:text-white truncate">
+          <div className="mt-2.5 text-2xl sm:text-3xl font-bold tracking-tight text-[#132338] dark:text-white truncate">
             {metrics.topOrder ? metrics.topOrder.order.orderNumber : '—'}
           </div>
-          <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-400 truncate">
+          <p className="mt-1.5 text-xs text-slate-600 dark:text-[#B4C1D1] truncate">
             {metrics.topOrder
               ? `${metrics.topOrder.machines} máquinas em ${metrics.topOrder.envs} amb.`
               : 'Cadastre um pedido para analisar'}
@@ -229,7 +229,7 @@ export const OrderResultsMatrix: React.FC<OrderResultsMatrixProps> = ({
         </motion.div>
       </div>
 
-      {/* Interactive Matrix Container (Adapted from Screenshot 3's Cohort Matrix) */}
+      {/* Interactive Matrix Container */}
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
@@ -238,20 +238,20 @@ export const OrderResultsMatrix: React.FC<OrderResultsMatrixProps> = ({
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 className="text-sm sm:text-base font-bold text-slate-950 dark:text-white">
+            <h3 className="text-sm sm:text-base font-bold text-[#132338] dark:text-white">
               {matrixMode === 'stages' ? 'Rastreamento de Confecção por Pedido' : 'Horizonte de Entregas e Prazos'}
             </h3>
-            <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+            <p className="text-xs text-slate-600 dark:text-[#B4C1D1] mt-0.5">
               {matrixMode === 'stages'
                 ? 'Linhas representam os pedidos; colunas acompanham cada etapa técnica. Clique em uma linha para destacar.'
                 : 'Distribuição dos pedidos por janela de embarque. Clique em uma linha para inspecionar.'}
             </p>
           </div>
 
-          {/* Intensity Bar Legend matching Screenshot 3 */}
-          <div className="flex items-center gap-2.5 text-[11px] font-mono text-slate-600 dark:text-slate-400 shrink-0">
+          {/* Intensity Bar Legend */}
+          <div className="flex items-center gap-2.5 text-[11px] font-mono text-slate-600 dark:text-[#B4C1D1] shrink-0">
             <span>0%</span>
-            <div className="w-24 h-2 rounded-full bg-gradient-to-r from-blue-900/40 via-blue-500/75 to-blue-400 shadow-inner" />
+            <div className="w-24 h-2 rounded-full bg-gradient-to-r from-[#132338] via-[#C8882F] to-[#E0A24A] shadow-inner" />
             <span>100%</span>
           </div>
         </div>
@@ -299,15 +299,15 @@ export const OrderResultsMatrix: React.FC<OrderResultsMatrixProps> = ({
                         <div
                           className={`px-3 py-2 rounded-xl transition-all flex items-center justify-between gap-2 ${
                             isTraced
-                              ? 'bg-blue-600/15 dark:bg-blue-500/20 border border-blue-500/40 text-blue-950 dark:text-white shadow-sm'
-                              : 'hover:bg-slate-100/70 dark:hover:bg-white/[0.04] border border-transparent text-slate-900 dark:text-slate-200'
+                              ? 'bg-[#132338] dark:bg-[#E0A24A]/15 border border-[#E0A24A]/55 text-[#E0A24A] dark:text-white shadow-sm'
+                              : 'hover:bg-[#E3E8EE]/70 dark:hover:bg-white/[0.04] border border-transparent text-[#132338] dark:text-[#E3E8EE]'
                           }`}
                         >
                           <div className="min-w-0">
                             <div className="font-mono font-bold text-xs truncate">
                               {order.orderNumber}
                             </div>
-                            <div className="text-[11px] text-slate-600 dark:text-slate-400 truncate max-w-[140px]">
+                            <div className={`text-[11px] truncate max-w-[140px] ${isTraced ? 'text-[#E3E8EE]/80 dark:text-[#B4C1D1]' : 'text-slate-600 dark:text-[#B4C1D1]'}`}>
                               {order.customer}
                             </div>
                           </div>
@@ -318,7 +318,7 @@ export const OrderResultsMatrix: React.FC<OrderResultsMatrixProps> = ({
                             }}
                             className={`w-3.5 h-3.5 shrink-0 transition-opacity ${
                               isTraced
-                                ? 'opacity-100 text-blue-500 dark:text-blue-300'
+                                ? 'opacity-100 text-[#E0A24A]'
                                 : 'opacity-0 group-hover:opacity-70 text-slate-400'
                             }`}
                           />
@@ -326,7 +326,7 @@ export const OrderResultsMatrix: React.FC<OrderResultsMatrixProps> = ({
                       </td>
 
                       {/* Numeric Metric Column */}
-                      <td className="text-right px-2 py-2 font-mono font-semibold text-slate-700 dark:text-slate-300 tabular-nums whitespace-nowrap">
+                      <td className="text-right px-2 py-2 font-mono font-semibold text-slate-700 dark:text-[#B4C1D1] tabular-nums whitespace-nowrap">
                         {matrixMode === 'stages'
                           ? `${totalMachines} / ${totalEnvironments}`
                           : formatDateBR(order.deliveryDate).slice(0, 5)}
@@ -340,7 +340,7 @@ export const OrderResultsMatrix: React.FC<OrderResultsMatrixProps> = ({
                                 className={`h-9 rounded-lg flex items-center justify-center font-mono text-[11px] font-bold transition-all ${getScoreBlockClass(
                                   st.score,
                                   st.active
-                                )} ${isTraced && st.active ? 'ring-1 ring-blue-300/60 scale-[1.02]' : ''}`}
+                                )} ${isTraced && st.active ? 'ring-1 ring-[#E0A24A]/70 scale-[1.02]' : ''}`}
                                 title={`${order.orderNumber} · ${st.label}: ${st.text}`}
                               >
                                 {st.text}
@@ -350,20 +350,20 @@ export const OrderResultsMatrix: React.FC<OrderResultsMatrixProps> = ({
                         : timelineCols.map(col => {
                             const isMatch = activeBucket === col.id;
                             let bucketClass =
-                              'glass-hatch border border-slate-200/60 dark:border-white/[0.05] text-transparent';
+                              'glass-hatch border border-[#132338]/10 dark:border-[#E3E8EE]/[0.06] text-transparent';
                             if (isMatch) {
                               if (col.id === 'atrasado' || col.id === 'hoje') {
                                 bucketClass =
                                   'bg-red-500 text-white shadow-[0_0_16px_-3px_rgba(239,68,68,0.65)] border border-red-400/60';
                               } else if (col.id === '3d' || col.id === '7d' || col.id === '15d') {
                                 bucketClass =
-                                  'bg-amber-500 text-slate-950 font-black shadow-[0_0_16px_-3px_rgba(245,158,11,0.55)] border border-amber-300/70';
+                                  'bg-[#E0A24A] text-[#132338] font-black shadow-[0_0_16px_-3px_rgba(224,162,74,0.6)] border border-[#EBB364]/70';
                               } else if (col.id === 'entregue') {
                                 bucketClass =
                                   'bg-emerald-500 text-white shadow-[0_0_16px_-3px_rgba(16,185,129,0.55)] border border-emerald-400/60';
                               } else {
                                 bucketClass =
-                                  'bg-blue-500 text-white shadow-[0_0_16px_-3px_rgba(59,130,246,0.55)] border border-blue-400/60';
+                                  'bg-[#132338] text-[#E0A24A] dark:bg-[#1E3554] dark:text-[#E0A24A] shadow-sm border border-[#E0A24A]/40';
                               }
                             }
 
@@ -372,7 +372,7 @@ export const OrderResultsMatrix: React.FC<OrderResultsMatrixProps> = ({
                               <td key={col.id} className="p-0">
                                 <div
                                   className={`h-9 rounded-lg flex items-center justify-center font-mono text-[11px] font-bold transition-all ${bucketClass} ${
-                                    isTraced && isMatch ? 'ring-2 ring-white/50 scale-[1.03]' : ''
+                                    isTraced && isMatch ? 'ring-2 ring-[#E0A24A]/65 scale-[1.03]' : ''
                                   }`}
                                 >
                                   {isMatch
@@ -394,21 +394,21 @@ export const OrderResultsMatrix: React.FC<OrderResultsMatrixProps> = ({
 
         {/* Selected Row Trace Action Footer */}
         {tracedOrder && (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-slate-200/80 dark:border-white/[0.08] text-xs">
-            <div className="flex flex-wrap items-center gap-3 text-slate-700 dark:text-slate-300">
-              <span className="font-mono font-bold text-blue-700 dark:text-blue-300">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-[#132338]/12 dark:border-[#E3E8EE]/10 text-xs">
+            <div className="flex flex-wrap items-center gap-3 text-slate-700 dark:text-[#B4C1D1]">
+              <span className="font-mono font-bold text-[#9E6614] dark:text-[#E0A24A]">
                 {tracedOrder.orderNumber}
               </span>
               <span aria-hidden="true">·</span>
-              <span className="font-semibold text-slate-900 dark:text-white">
+              <span className="font-semibold text-[#132338] dark:text-white">
                 {tracedOrder.customer}
               </span>
               <span aria-hidden="true">·</span>
-              <span className="flex items-center gap-1 text-slate-600 dark:text-slate-400">
-                <Layers className="w-3.5 h-3.5 text-blue-500" />
+              <span className="flex items-center gap-1 text-slate-600 dark:text-[#B4C1D1]">
+                <Layers className="w-3.5 h-3.5 text-[#9E6614] dark:text-[#E0A24A]" />
                 {getOrderTotals(tracedOrder).totalEnvironments} amb
               </span>
-              <span className="flex items-center gap-1 text-slate-600 dark:text-slate-400">
+              <span className="flex items-center gap-1 text-slate-600 dark:text-[#B4C1D1]">
                 <Fan className="w-3.5 h-3.5 text-emerald-500" />
                 {getOrderTotals(tracedOrder).totalMachines} máq
               </span>
@@ -417,7 +417,7 @@ export const OrderResultsMatrix: React.FC<OrderResultsMatrixProps> = ({
             <button
               type="button"
               onClick={() => onOpenOrder(tracedOrder)}
-              className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs transition flex items-center gap-1.5 self-start sm:self-auto cursor-pointer active:scale-95"
+              className="px-3.5 py-1.5 rounded-xl bg-[#E0A24A] hover:bg-[#EBB364] text-[#132338] font-bold text-xs shadow-[0_6px_20px_-6px_rgba(224,162,74,0.65)] transition flex items-center gap-1.5 self-start sm:self-auto cursor-pointer active:scale-95"
             >
               <span>Abrir Ficha do Pedido</span>
               <ExternalLink className="w-3.5 h-3.5" />

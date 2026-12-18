@@ -220,7 +220,7 @@ export const OrderKanban: React.FC<OrderKanbanProps> = ({
                         ? 'bg-red-500'
                         : remaining.isUnder15Days
                           ? 'bg-amber-400'
-                          : 'bg-blue-500';
+                          : 'bg-[#E0A24A]';
 
                   return (
                     <motion.article
@@ -239,21 +239,21 @@ export const OrderKanban: React.FC<OrderKanbanProps> = ({
                     >
                       {/* Top Category Line + "..." Menu */}
                       <div className="flex items-center justify-between gap-2 mb-2.5">
-                        <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-600 dark:text-slate-400 truncate">
+                        <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-600 dark:text-[#B4C1D1] truncate">
                           {order.supervisory === 'SIM' ? (
                             <motion.span
                               animate={{ scale: [1, 1.18, 1], opacity: [0.85, 1, 0.85] }}
                               transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
                               className="inline-flex shrink-0"
                             >
-                              <Radio className="w-3.5 h-3.5 text-cyan-500" />
+                              <Radio className="w-3.5 h-3.5 text-[#9E6614] dark:text-[#E0A24A]" />
                             </motion.span>
                           ) : (
                             <motion.span
                               whileHover={{ rotate: -10, scale: 1.12 }}
                               className="inline-flex shrink-0"
                             >
-                              <Smartphone className="w-3.5 h-3.5 text-blue-500" />
+                              <Smartphone className="w-3.5 h-3.5 text-[#132338] dark:text-[#E3E8EE]/75" />
                             </motion.span>
                           )}
                           <span className="truncate">{channelLine}</span>
@@ -280,16 +280,16 @@ export const OrderKanban: React.FC<OrderKanbanProps> = ({
                           </button>
 
                           {isMenuOpen && (
-                            <div className="absolute right-0 mt-1 w-44 rounded-xl bg-white dark:bg-[#0D1A36] border border-slate-200 dark:border-white/15 shadow-2xl py-1.5 z-30 text-xs font-medium">
+                            <div className="absolute right-0 mt-1 w-44 rounded-xl bg-[#F3F5F8] dark:bg-[#132338] border border-[#132338]/15 dark:border-[#E3E8EE]/15 shadow-2xl py-1.5 z-30 text-xs font-medium">
                               <button
                                 type="button"
                                 onClick={() => {
                                   setOpenMenuId(null);
                                   onOpenOrder(order);
                                 }}
-                                className="w-full px-3 py-1.5 text-left flex items-center gap-2 text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.07] cursor-pointer"
+                                className="w-full px-3 py-1.5 text-left flex items-center gap-2 text-[#132338] dark:text-[#E3E8EE] hover:bg-[#132338]/5 dark:hover:bg-white/[0.07] cursor-pointer"
                               >
-                                <ExternalLink className="w-3.5 h-3.5 text-blue-500" />
+                                <ExternalLink className="w-3.5 h-3.5 text-[#9E6614] dark:text-[#E0A24A]" />
                                 <span>Abrir Ficha</span>
                               </button>
                               {onPrintOrder && (
@@ -299,9 +299,9 @@ export const OrderKanban: React.FC<OrderKanbanProps> = ({
                                     setOpenMenuId(null);
                                     onPrintOrder(order);
                                   }}
-                                  className="w-full px-3 py-1.5 text-left flex items-center gap-2 text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.07] cursor-pointer"
+                                  className="w-full px-3 py-1.5 text-left flex items-center gap-2 text-[#132338] dark:text-[#E3E8EE] hover:bg-[#132338]/5 dark:hover:bg-white/[0.07] cursor-pointer"
                                 >
-                                  <Printer className="w-3.5 h-3.5 text-slate-500" />
+                                  <Printer className="w-3.5 h-3.5 text-slate-500 dark:text-[#B4C1D1]" />
                                   <span>Imprimir PDF</span>
                                 </button>
                               )}
@@ -312,15 +312,15 @@ export const OrderKanban: React.FC<OrderKanbanProps> = ({
                                     setOpenMenuId(null);
                                     onDuplicateOrder(order);
                                   }}
-                                  className="w-full px-3 py-1.5 text-left flex items-center gap-2 text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.07] cursor-pointer"
+                                  className="w-full px-3 py-1.5 text-left flex items-center gap-2 text-[#132338] dark:text-[#E3E8EE] hover:bg-[#132338]/5 dark:hover:bg-white/[0.07] cursor-pointer"
                                 >
-                                  <Copy className="w-3.5 h-3.5 text-blue-500" />
+                                  <Copy className="w-3.5 h-3.5 text-[#9E6614] dark:text-[#E0A24A]" />
                                   <span>Duplicar Pedido</span>
                                 </button>
                               )}
                               {onDeleteOrder && (
                                 <>
-                                  <div className="my-1 border-t border-slate-200 dark:border-white/10" />
+                                  <div className="my-1 border-t border-[#132338]/10 dark:border-white/10" />
                                   <button
                                     type="button"
                                     onClick={() => {
@@ -341,9 +341,9 @@ export const OrderKanban: React.FC<OrderKanbanProps> = ({
 
                       {/* Title & Subtitle */}
                       <div className="mb-3.5">
-                        <h4 className="text-sm font-bold text-slate-950 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-300 transition-colors flex items-center justify-between gap-2">
+                        <h4 className="text-sm font-bold text-[#132338] dark:text-white group-hover:text-[#9E6614] dark:group-hover:text-[#E0A24A] transition-colors flex items-center justify-between gap-2">
                           <span className="truncate">{order.customer}</span>
-                          <span className="font-mono text-[11px] font-semibold text-blue-700 dark:text-blue-300 shrink-0">
+                          <span className="font-mono text-[11px] font-bold text-[#9E6614] dark:text-[#E0A24A] shrink-0">
                             {order.orderNumber}
                           </span>
                         </h4>
@@ -416,7 +416,7 @@ export const OrderKanban: React.FC<OrderKanbanProps> = ({
                           whileHover={{ x: 2 }}
                           whileTap={{ scale: 0.94 }}
                           onClick={() => onUpdateStatus(order.id, nextAction.target)}
-                          className="text-[11px] font-semibold text-slate-600 hover:text-blue-700 dark:text-slate-400 dark:hover:text-blue-300 transition-colors shrink-0 cursor-pointer"
+                          className="text-[11px] font-semibold text-slate-600 hover:text-[#9E6614] dark:text-[#B4C1D1] dark:hover:text-[#E0A24A] transition-colors shrink-0 cursor-pointer"
                           title={`Mover para ${nextAction.target}`}
                         >
                           {nextAction.label} →

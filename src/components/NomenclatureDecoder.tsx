@@ -120,23 +120,23 @@ export const NomenclatureDecoder: React.FC<NomenclatureDecoderProps> = ({
   };
 
   return (
-    <div className={`bg-white dark:bg-slate-900 ${hideHeader ? '' : 'border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm'} overflow-hidden transition-all`}>
+    <div className={`bg-[#F3F5F8] dark:bg-[#132338] ${hideHeader ? '' : 'border border-[#132338]/12 dark:border-[#E3E8EE]/12 rounded-2xl shadow-sm'} overflow-hidden transition-all`}>
       
       {/* 1. Header Bar (when not embedded in modal) */}
       {!hideHeader && (
-        <div className="bg-gradient-to-r from-slate-950 via-slate-900 to-blue-950 px-5 py-4 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800">
+        <div className="bg-[#0D1A2B] px-5 py-4 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E3E8EE]/12">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-blue-500/20 text-blue-400 rounded-xl border border-blue-400/30">
+            <div className="p-2.5 bg-[#E0A24A]/15 text-[#E0A24A] rounded-xl border border-[#E0A24A]/30">
               <Sliders className="w-5 h-5" />
             </div>
             <div>
               <h3 className="text-base font-bold tracking-tight text-white flex items-center gap-2">
-                <span>Consulta & Decodificador de Nomenclatura Termoprol</span>
-                <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-blue-500/30 text-blue-200 border border-blue-400/40">
-                  Rev-12 & Rev-07
+                <span>Consulta &amp; Decodificador de Nomenclatura Termoprol</span>
+                <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-[#E0A24A]/20 text-[#E0A24A] border border-[#E0A24A]/35">
+                  Rev-12 &amp; Rev-07
                 </span>
               </h3>
-              <p className="text-xs text-slate-300">
+              <p className="text-xs text-[#B4C1D1]">
                 Consulte o significado técnico oficial de cada sigla de máquinas Linha T e quadros de força/comando
               </p>
             </div>
@@ -145,10 +145,10 @@ export const NomenclatureDecoder: React.FC<NomenclatureDecoderProps> = ({
       )}
 
       {/* 2. Clean Navigation Switcher Tabs */}
-      <div className="px-4 sm:px-6 pt-4 pb-2 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60">
+      <div className="px-4 sm:px-6 pt-4 pb-2 border-b border-[#132338]/12 dark:border-[#E3E8EE]/12 bg-[#E3E8EE]/70 dark:bg-[#0D1A2B]/65">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           
-          <div className="inline-flex bg-slate-200/80 dark:bg-slate-800 p-1 rounded-xl text-xs font-semibold shadow-inner">
+          <div className="inline-flex bg-[#D5DEE8] dark:bg-[#0F1E31] p-1 rounded-xl text-xs font-semibold shadow-inner">
             <button
               type="button"
               onClick={() => {
@@ -156,14 +156,14 @@ export const NomenclatureDecoder: React.FC<NomenclatureDecoderProps> = ({
                 setSelectedSegmentKey(null);
                 setSearchTerm('');
               }}
-              className={`px-4 py-2 rounded-lg flex items-center gap-2 transition font-bold ${
+              className={`px-4 py-2 rounded-lg flex items-center gap-2 transition font-bold cursor-pointer ${
                 activeTab === 'panel'
-                  ? 'bg-amber-600 text-white shadow-sm'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-[#E0A24A] text-[#132338] shadow-sm'
+                  : 'text-slate-600 dark:text-[#B4C1D1] hover:text-[#132338] dark:hover:text-white'
               }`}
             >
               <Cpu className="w-4 h-4" />
-              <span>Quadro de Comando & Força (QC / QF)</span>
+              <span>Quadro de Comando &amp; Força (QC / QF)</span>
             </button>
 
             <button
@@ -173,10 +173,10 @@ export const NomenclatureDecoder: React.FC<NomenclatureDecoderProps> = ({
                 setSelectedSegmentKey(null);
                 setSearchTerm('');
               }}
-              className={`px-4 py-2 rounded-lg flex items-center gap-2 transition font-bold ${
+              className={`px-4 py-2 rounded-lg flex items-center gap-2 transition font-bold cursor-pointer ${
                 activeTab === 'machine'
-                  ? 'bg-blue-600 text-white shadow-sm'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-[#132338] text-[#E0A24A] dark:bg-[#E0A24A] dark:text-[#132338] shadow-sm'
+                  : 'text-slate-600 dark:text-[#B4C1D1] hover:text-[#132338] dark:hover:text-white'
               }`}
             >
               <Fan className="w-4 h-4" />
@@ -184,7 +184,7 @@ export const NomenclatureDecoder: React.FC<NomenclatureDecoderProps> = ({
             </button>
           </div>
 
-          <div className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+          <div className="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-[#B4C1D1]">
             <span className="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
             <span>Norma: <strong>{currentDecoded.standardNorm}</strong></span>
           </div>
@@ -196,15 +196,15 @@ export const NomenclatureDecoder: React.FC<NomenclatureDecoderProps> = ({
         {/* 3. Input Section with Clear & Quick Example Presets */}
         <div className="space-y-2">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <label className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider flex items-center gap-1.5">
+            <label className="text-xs font-bold text-[#132338] dark:text-[#E3E8EE] uppercase tracking-wider flex items-center gap-1.5">
               {activeTab === 'panel' ? (
                 <>
-                  <Cpu className="w-4 h-4 text-amber-500" />
+                  <Cpu className="w-4 h-4 text-[#9E6614] dark:text-[#E0A24A]" />
                   <span>Código do Quadro de Comando / Força:</span>
                 </>
               ) : (
                 <>
-                  <Fan className="w-4 h-4 text-blue-500" />
+                  <Fan className="w-4 h-4 text-[#9E6614] dark:text-[#E0A24A]" />
                   <span>Código da Nomenclatura da Máquina (Linha T):</span>
                 </>
               )}
@@ -312,7 +312,7 @@ export const NomenclatureDecoder: React.FC<NomenclatureDecoderProps> = ({
                   ? 'Ex: QFBTU1100I00C3B0G1P0P5 ou QC04350100P102'
                   : 'Ex: MTM420S01H9F0G3P0P1100411000NP ou BTU1100I00C3B0G1P0P5'
               }
-              className="w-full font-mono text-sm sm:text-base font-black tracking-wider py-3 px-4 bg-slate-50 dark:bg-slate-950 border-2 border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:border-blue-500 focus:bg-white dark:focus:bg-slate-900 text-slate-900 dark:text-slate-100 transition shadow-inner pr-28"
+              className="w-full font-mono text-sm sm:text-base font-black tracking-wider py-3 px-4 bg-white dark:bg-[#0D1A2B] border-2 border-[#132338]/20 dark:border-[#E3E8EE]/20 rounded-xl focus:outline-none focus:border-[#E0A24A] text-[#132338] dark:text-[#E3E8EE] transition shadow-inner pr-28"
             />
 
             <div className="absolute right-2.5 flex items-center gap-1.5">
@@ -421,13 +421,13 @@ export const NomenclatureDecoder: React.FC<NomenclatureDecoderProps> = ({
 
         {/* 5. Interactive Sigla Strip (Barra Sequencial de Siglas) */}
         {currentDecoded.segments.length > 0 && (
-          <div className="bg-slate-100/90 dark:bg-slate-950 p-3 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2">
+          <div className="bg-[#E3E8EE]/70 dark:bg-[#0D1A2B] p-3 rounded-xl border border-[#132338]/12 dark:border-[#E3E8EE]/12 space-y-2">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-                <Hash className="w-3.5 h-3.5 text-blue-500" />
+              <span className="font-bold text-[#132338] dark:text-[#E3E8EE] uppercase tracking-wider text-[11px] flex items-center gap-1.5">
+                <Hash className="w-3.5 h-3.5 text-[#9E6614] dark:text-[#E0A24A]" />
                 <span>Sequência de Siglas ({currentDecoded.segments.length} parâmetros decodificados):</span>
               </span>
-              <span className="text-[11px] text-slate-400 hidden sm:inline">
+              <span className="text-[11px] text-slate-500 dark:text-[#B4C1D1] hidden sm:inline">
                 Clique em qualquer sigla para focar na tabela
               </span>
             </div>
@@ -442,7 +442,7 @@ export const NomenclatureDecoder: React.FC<NomenclatureDecoderProps> = ({
                     onClick={() => setSelectedSegmentKey(isSelected ? null : seg.key)}
                     className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-bold transition border cursor-pointer ${
                       isSelected
-                        ? 'bg-blue-600 text-white border-blue-600 shadow-md scale-105 ring-2 ring-blue-300'
+                        ? 'bg-[#E0A24A] text-[#132338] border-[#E0A24A] shadow-md scale-105 ring-2 ring-[#E0A24A]/50'
                         : `${getCategoryBadge(seg.category)} hover:scale-102`
                     }`}
                     title={`${seg.variableName}: ${seg.description}`}
@@ -470,7 +470,7 @@ export const NomenclatureDecoder: React.FC<NomenclatureDecoderProps> = ({
                   value={searchTerm}
                   onChange={e => setSearchTerm(e.target.value)}
                   placeholder="Filtrar por sigla, nome ou descrição..."
-                  className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full pl-8 pr-3 py-1.5 text-xs bg-white dark:bg-[#0D1A2B] border border-[#132338]/15 dark:border-[#E3E8EE]/15 rounded-lg text-[#132338] dark:text-[#E3E8EE] focus:outline-none focus:ring-2 focus:ring-[#E0A24A]"
                 />
               </div>
 
@@ -478,10 +478,10 @@ export const NomenclatureDecoder: React.FC<NomenclatureDecoderProps> = ({
                 <button
                   type="button"
                   onClick={handleCopySummary}
-                  className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 transition flex items-center gap-1.5 shadow-xs"
+                  className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#E3E8EE] hover:bg-[#D5DEE8] dark:bg-white/[0.06] dark:hover:bg-white/[0.12] text-[#132338] dark:text-[#E3E8EE] border border-[#132338]/15 dark:border-white/15 transition flex items-center gap-1.5 shadow-xs cursor-pointer"
                   title="Copiar resumo decodificado para a área de transferência"
                 >
-                  {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5 text-slate-500" />}
+                  {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5 text-slate-500 dark:text-[#B4C1D1]" />}
                   <span>{copied ? 'Copiado!' : 'Copiar Resumo'}</span>
                 </button>
 
@@ -489,7 +489,7 @@ export const NomenclatureDecoder: React.FC<NomenclatureDecoderProps> = ({
                   <button
                     type="button"
                     onClick={handleApply}
-                    className="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white shadow-xs transition flex items-center gap-1.5 active:scale-95"
+                    className="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#E0A24A] hover:bg-[#EBB364] text-[#132338] shadow-xs transition flex items-center gap-1.5 active:scale-95 cursor-pointer"
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     <span>Aplicar ao Ambiente</span>
@@ -499,10 +499,10 @@ export const NomenclatureDecoder: React.FC<NomenclatureDecoderProps> = ({
             </div>
 
             {/* Table */}
-            <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden shadow-xs">
+            <div className="border border-[#132338]/12 dark:border-[#E3E8EE]/12 rounded-xl overflow-hidden shadow-xs">
               <div className="overflow-x-auto max-h-[460px]">
                 <table className="w-full text-left text-xs border-collapse">
-                  <thead className="sticky top-0 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold uppercase tracking-wider text-[10px] border-b border-slate-200 dark:border-slate-700 z-10">
+                  <thead className="sticky top-0 bg-[#E3E8EE] dark:bg-[#0D1A2B] text-[#132338] dark:text-[#E3E8EE] font-bold uppercase tracking-wider text-[10px] border-b border-[#132338]/12 dark:border-[#E3E8EE]/12 z-10">
                     <tr>
                       <th className="py-2.5 px-3 w-12 text-center">#</th>
                       <th className="py-2.5 px-3 w-24">Sigla</th>
@@ -511,7 +511,7 @@ export const NomenclatureDecoder: React.FC<NomenclatureDecoderProps> = ({
                       <th className="py-2.5 px-3 w-28 text-right">Referência</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 bg-white dark:bg-slate-900">
+                  <tbody className="divide-y divide-[#132338]/10 dark:divide-white/[0.06] bg-white dark:bg-[#132338]">
                     {filteredSegments.map((seg, idx) => {
                       const isHighlighted = selectedSegmentKey === seg.key;
                       return (
@@ -520,8 +520,8 @@ export const NomenclatureDecoder: React.FC<NomenclatureDecoderProps> = ({
                           onClick={() => setSelectedSegmentKey(isHighlighted ? null : seg.key)}
                           className={`transition cursor-pointer ${
                             isHighlighted 
-                              ? 'bg-blue-50/90 dark:bg-blue-950/50 font-medium' 
-                              : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                              ? 'bg-[#E0A24A]/15 dark:bg-[#E0A24A]/15 font-medium' 
+                              : 'hover:bg-[#E3E8EE]/50 dark:hover:bg-white/[0.04]'
                           }`}
                         >
                           <td className="py-2 px-3 text-center text-slate-400 font-mono text-[11px]">
@@ -532,14 +532,14 @@ export const NomenclatureDecoder: React.FC<NomenclatureDecoderProps> = ({
                               {seg.char}
                             </span>
                           </td>
-                          <td className="py-2 px-3 font-semibold text-slate-900 dark:text-slate-100">
+                          <td className="py-2 px-3 font-semibold text-[#132338] dark:text-white">
                             {seg.variableName}
                           </td>
-                          <td className="py-2 px-4 text-slate-800 dark:text-slate-200 leading-relaxed font-normal">
+                          <td className="py-2 px-4 text-slate-800 dark:text-[#E3E8EE] leading-relaxed font-normal">
                             {seg.description}
                           </td>
                           <td className="py-2 px-3 text-right">
-                            <span className="text-[10px] font-mono text-slate-400 dark:text-slate-500 bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">
+                            <span className="text-[10px] font-mono text-slate-500 dark:text-[#B4C1D1] bg-[#E3E8EE] dark:bg-[#0D1A2B] px-1.5 py-0.5 rounded">
                               {seg.key}
                             </span>
                           </td>
@@ -553,9 +553,9 @@ export const NomenclatureDecoder: React.FC<NomenclatureDecoderProps> = ({
           </div>
         ) : (
           /* Empty State */
-          <div className="p-8 text-center bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-dashed border-slate-300 dark:border-slate-700">
+          <div className="p-8 text-center bg-[#E3E8EE]/60 dark:bg-[#0D1A2B]/50 rounded-xl border border-dashed border-[#132338]/20 dark:border-[#E3E8EE]/15">
             <Sliders className="w-8 h-8 mx-auto mb-2 text-slate-400" />
-            <h4 className="text-sm font-bold text-slate-700 dark:text-slate-300">
+            <h4 className="text-sm font-bold text-[#132338] dark:text-[#E3E8EE]">
               Nenhum código preenchido
             </h4>
             <p className="text-xs text-slate-400 max-w-md mx-auto mt-1">

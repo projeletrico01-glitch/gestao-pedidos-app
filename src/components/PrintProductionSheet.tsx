@@ -470,20 +470,20 @@ export const PrintProductionSheet: React.FC<PrintProductionSheetProps> = ({
     <>
       {/* Interactive Modal for Preview, Direct Print and Standalone Download */}
       {isOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex flex-col p-2 sm:p-4 no-print overflow-y-auto animate-in fade-in duration-150">
-          <div className="bg-white/95 dark:bg-[#0B1733] border border-slate-200 dark:border-white/15 max-w-5xl w-full mx-auto rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[96vh]">
+        <div className="fixed inset-0 z-50 bg-[#0F1E31]/70 backdrop-blur-sm flex flex-col p-2 sm:p-4 no-print overflow-y-auto animate-in fade-in duration-150">
+          <div className="bg-[#F3F5F8] dark:bg-[#132338] border border-[#132338]/15 dark:border-[#E3E8EE]/15 max-w-5xl w-full mx-auto rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[96vh]">
             
             {/* Modal Header Toolbar */}
-            <div className="px-5 py-3.5 bg-slate-100/90 dark:bg-[#071024] border-b border-slate-200 dark:border-white/10 flex items-center justify-between text-slate-900 dark:text-white flex-shrink-0 gap-3">
+            <div className="px-5 py-3.5 bg-[#E3E8EE]/90 dark:bg-[#0D1A2B] border-b border-[#132338]/12 dark:border-[#E3E8EE]/12 flex items-center justify-between text-[#132338] dark:text-white flex-shrink-0 gap-3">
               <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-blue-600/15 dark:bg-blue-600/20 text-blue-600 dark:text-blue-400 rounded-lg border border-blue-500/25 dark:border-blue-500/30">
+                <div className="p-2 bg-[#132338] dark:bg-[#E0A24A]/15 text-[#E0A24A] rounded-lg border border-[#E0A24A]/30">
                   <Printer className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-sm sm:text-base text-slate-950 dark:text-white">
-                    Ficha de Confecção & Ordem de Produção
+                  <h3 className="font-bold text-sm sm:text-base text-[#132338] dark:text-white">
+                    Ficha de Confecção &amp; Ordem de Produção
                   </h3>
-                  <p className="text-xs text-slate-600 dark:text-slate-400">
+                  <p className="text-xs text-slate-600 dark:text-[#B4C1D1]">
                     Pedido {order.orderNumber} • {order.customer}
                   </p>
                 </div>
@@ -493,7 +493,7 @@ export const PrintProductionSheet: React.FC<PrintProductionSheetProps> = ({
                 <button
                   type="button"
                   onClick={handlePrint}
-                  className="px-3.5 py-1.5 text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white rounded-xl shadow-sm transition flex items-center gap-1.5 active:scale-95 cursor-pointer"
+                  className="px-3.5 py-1.5 text-xs font-bold bg-[#E0A24A] hover:bg-[#EBB364] text-[#132338] rounded-xl shadow-sm transition flex items-center gap-1.5 active:scale-95 cursor-pointer"
                   title="Abrir diálogo de impressão do navegador"
                 >
                   <Printer className="w-4 h-4" />
@@ -503,10 +503,10 @@ export const PrintProductionSheet: React.FC<PrintProductionSheetProps> = ({
                 <button
                   type="button"
                   onClick={handlePrintInNewWindow}
-                  className="px-3.5 py-1.5 text-xs font-semibold bg-white hover:bg-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/10 text-slate-800 dark:text-slate-200 rounded-xl border border-slate-300 dark:border-white/15 transition flex items-center gap-1.5 active:scale-95 cursor-pointer"
+                  className="px-3.5 py-1.5 text-xs font-semibold bg-white hover:bg-[#E3E8EE] dark:bg-white/[0.06] dark:hover:bg-white/10 text-[#132338] dark:text-[#E3E8EE] rounded-xl border border-[#132338]/15 dark:border-white/15 transition flex items-center gap-1.5 active:scale-95 cursor-pointer"
                   title="Abrir ficha limpa em nova janela para impressão"
                 >
-                  <ExternalLink className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+                  <ExternalLink className="w-3.5 h-3.5 text-[#9E6614] dark:text-[#E0A24A]" />
                   <span className="hidden sm:inline">Nova Janela</span>
                 </button>
 
@@ -524,7 +524,7 @@ export const PrintProductionSheet: React.FC<PrintProductionSheetProps> = ({
                   <button
                     type="button"
                     onClick={onClose}
-                    className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-white/10 transition ml-1 cursor-pointer"
+                    className="p-1.5 rounded-lg text-slate-500 dark:text-[#B4C1D1] hover:text-[#132338] dark:hover:text-white hover:bg-[#132338]/10 dark:hover:bg-white/10 transition ml-1 cursor-pointer"
                     title="Fechar visualização"
                   >
                     <X className="w-5 h-5" />
@@ -534,8 +534,8 @@ export const PrintProductionSheet: React.FC<PrintProductionSheetProps> = ({
             </div>
 
             {/* Modal Scrollable Sheet Preview */}
-            <div className="p-4 sm:p-6 overflow-y-auto flex-grow bg-slate-100 dark:bg-slate-950">
-              <div className="bg-white text-black font-sans max-w-4xl mx-auto p-6 sm:p-8 rounded-xl shadow-md border border-slate-300">
+            <div className="p-4 sm:p-6 overflow-y-auto flex-grow bg-[#E3E8EE] dark:bg-[#0F1E31]">
+              <div className="bg-white text-black font-sans max-w-4xl mx-auto p-6 sm:p-8 rounded-xl shadow-md border border-[#132338]/15">
                 {renderSheetContent()}
               </div>
             </div>

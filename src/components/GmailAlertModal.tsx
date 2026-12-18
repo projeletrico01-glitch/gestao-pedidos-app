@@ -209,23 +209,23 @@ export const GmailAlertModal: React.FC<GmailAlertModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-3xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F1E31]/70 backdrop-blur-xs animate-in fade-in duration-200">
+      <div className="bg-[#F3F5F8] dark:bg-[#132338] border border-[#132338]/15 dark:border-[#E3E8EE]/15 rounded-3xl max-w-3xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
         
         {/* Header */}
-        <div className="bg-slate-900 text-white p-5 flex items-center justify-between border-b border-slate-800 shrink-0">
+        <div className="bg-[#0D1A2B] text-white p-5 flex items-center justify-between border-b border-[#E3E8EE]/12 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-red-600/20 text-red-400 border border-red-500/30 flex items-center justify-center font-bold">
-              <Mail className="w-5 h-5 text-red-400" />
+            <div className="w-10 h-10 rounded-2xl bg-[#E0A24A]/15 text-[#E0A24A] border border-[#E0A24A]/30 flex items-center justify-center font-bold">
+              <Mail className="w-5 h-5 text-[#E0A24A]" />
             </div>
             <div>
               <h3 className="text-base font-bold text-white flex items-center gap-2">
-                <span>Central de E-mails & Pedidos Gmail</span>
-                <span className="text-[10px] uppercase font-black px-2 py-0.5 rounded-full bg-red-950 text-red-300 border border-red-800">
+                <span>Central de E-mails &amp; Pedidos Gmail</span>
+                <span className="text-[10px] uppercase font-black px-2 py-0.5 rounded-full bg-[#E0A24A]/20 text-[#E0A24A] border border-[#E0A24A]/35">
                   Google Workspace
                 </span>
               </h3>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-[#B4C1D1]">
                 Detecção automática de Pedidos de Venda (PV), Cliente e Prazo de Embarque
               </p>
             </div>
@@ -234,25 +234,25 @@ export const GmailAlertModal: React.FC<GmailAlertModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800 transition cursor-pointer"
+            className="p-2 text-[#B4C1D1] hover:text-white rounded-xl hover:bg-white/10 transition cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Tab Navigation */}
-        <div className="flex items-center border-b border-slate-200 dark:border-slate-800 bg-slate-100/80 dark:bg-slate-900/90 px-6 pt-3 gap-2 shrink-0">
+        <div className="flex items-center border-b border-[#132338]/12 dark:border-[#E3E8EE]/12 bg-[#E3E8EE]/85 dark:bg-[#0D1A2B]/80 px-6 pt-3 gap-2 shrink-0">
           <button
             type="button"
             onClick={() => setActiveTab('monitor')}
             className={`px-4 py-2.5 text-xs font-bold rounded-t-xl transition flex items-center gap-2 border-b-2 -mb-px cursor-pointer ${
               activeTab === 'monitor'
-                ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 border-blue-600 shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 border-transparent hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-[#F3F5F8] dark:bg-[#132338] text-[#9E6614] dark:text-[#E0A24A] border-[#E0A24A] shadow-xs'
+                : 'text-slate-600 dark:text-[#B4C1D1] border-transparent hover:text-[#132338] dark:hover:text-white'
             }`}
           >
             <Bell className="w-4 h-4" />
-            <span>Monitor & Remetentes</span>
+            <span>Monitor &amp; Remetentes</span>
             {activeAlert && (
               <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping" />
             )}
@@ -266,13 +266,13 @@ export const GmailAlertModal: React.FC<GmailAlertModalProps> = ({
             }}
             className={`px-4 py-2.5 text-xs font-bold rounded-t-xl transition flex items-center gap-2 border-b-2 -mb-px cursor-pointer ${
               activeTab === 'history'
-                ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 border-blue-600 shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 border-transparent hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-[#F3F5F8] dark:bg-[#132338] text-[#9E6614] dark:text-[#E0A24A] border-[#E0A24A] shadow-xs'
+                : 'text-slate-600 dark:text-[#B4C1D1] border-transparent hover:text-[#132338] dark:hover:text-white'
             }`}
           >
             <History className="w-4 h-4" />
             <span>Histórico de E-mails</span>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300">
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-[#132338] text-[#E0A24A] dark:bg-[#E0A24A]/20 dark:text-[#E0A24A]">
               {emailHistory.length > 10 ? 10 : emailHistory.length}
             </span>
           </button>
@@ -366,11 +366,11 @@ export const GmailAlertModal: React.FC<GmailAlertModalProps> = ({
               )}
 
               {/* Account Connection Status */}
-              <div className="bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-700/80 space-y-3">
+              <div className="bg-[#E3E8EE]/75 dark:bg-[#0D1A2B]/65 p-4 rounded-2xl border border-[#132338]/12 dark:border-[#E3E8EE]/12 space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <ShieldCheck className={`w-5 h-5 ${user ? 'text-emerald-500' : 'text-slate-400'}`} />
-                    <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                    <span className="text-xs font-bold text-[#132338] dark:text-[#E3E8EE]">
                       {user ? 'Conta Google Conectada' : 'Conexão com Google Workspace'}
                     </span>
                   </div>
@@ -388,15 +388,15 @@ export const GmailAlertModal: React.FC<GmailAlertModalProps> = ({
                 </div>
 
                 {user ? (
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-800 text-xs">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-[#132338] p-3 rounded-xl border border-[#132338]/12 dark:border-[#E3E8EE]/12 text-xs">
                     <div>
-                      <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                      <div className="font-bold text-[#132338] dark:text-white flex items-center gap-1.5">
                         <span>{user.displayName || 'Usuário Google'}</span>
                         <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 font-bold">
                           Autorizado
                         </span>
                       </div>
-                      <div className="text-slate-500 dark:text-slate-400 font-mono text-[11px]">
+                      <div className="text-slate-500 dark:text-[#B4C1D1] font-mono text-[11px]">
                         {user.email}
                       </div>
                     </div>
@@ -406,7 +406,7 @@ export const GmailAlertModal: React.FC<GmailAlertModalProps> = ({
                         type="button"
                         onClick={() => handleCheckEmails()}
                         disabled={isChecking}
-                        className="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-bold text-xs transition flex items-center gap-1.5 disabled:opacity-60 cursor-pointer"
+                        className="px-3 py-1.5 bg-[#E0A24A] hover:bg-[#EBB364] text-[#132338] rounded-lg font-bold text-xs transition flex items-center gap-1.5 disabled:opacity-60 cursor-pointer"
                       >
                         <RefreshCw className={`w-3.5 h-3.5 ${isChecking ? 'animate-spin' : ''}`} />
                         <span>{isChecking ? 'Verificando...' : 'Verificar Agora'}</span>
@@ -415,14 +415,14 @@ export const GmailAlertModal: React.FC<GmailAlertModalProps> = ({
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    <p className="text-xs text-slate-600 dark:text-slate-400">
-                      Conecte com sua conta <strong>projeletrico01@termoprol.com.br</strong> ou conta Google institucional para que o sistema monitore novos e-mails recebidos.
+                    <p className="text-xs text-[#132338]/75 dark:text-[#B4C1D1]">
+                      Conecte com sua conta <strong className="text-[#132338] dark:text-[#E3E8EE]">projeletrico01@termoprol.com.br</strong> ou conta Google institucional para que o sistema monitore novos e-mails recebidos.
                     </p>
                     <button
                       type="button"
                       onClick={handleLogin}
                       disabled={isLoggingIn}
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-5 py-2.5 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs rounded-xl border border-slate-300 shadow-xs hover:shadow-sm transition active:scale-95 disabled:opacity-60 cursor-pointer"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-5 py-2.5 bg-[#F3F5F8] dark:bg-[#0D1A2B] hover:bg-[#E3E8EE] dark:hover:bg-[#192F4B] text-[#132338] dark:text-[#E3E8EE] font-bold text-xs rounded-xl border border-[#132338]/20 dark:border-[#E3E8EE]/20 shadow-xs hover:shadow-sm transition active:scale-95 disabled:opacity-60 cursor-pointer"
                     >
                       <svg className="w-4 h-4" viewBox="0 0 48 48">
                         <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"></path>
@@ -441,11 +441,11 @@ export const GmailAlertModal: React.FC<GmailAlertModalProps> = ({
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider flex items-center gap-1.5">
-                      <Bell className="w-3.5 h-3.5 text-blue-600" />
+                    <h4 className="text-xs font-bold text-[#132338] dark:text-[#E3E8EE] uppercase tracking-wider flex items-center gap-1.5">
+                      <Bell className="w-3.5 h-3.5 text-[#9E6614] dark:text-[#E0A24A]" />
                       <span>Remetentes Cadastrados para Alerta</span>
                     </h4>
-                    <span className="text-[11px] text-slate-500">
+                    <span className="text-[11px] text-[#132338]/65 dark:text-[#B4C1D1]">
                       Qualquer e-mail vindo destes endereços acionará o alerta visual na tela
                     </span>
                   </div>
@@ -456,8 +456,8 @@ export const GmailAlertModal: React.FC<GmailAlertModalProps> = ({
                       onClick={() => setSoundEnabled(!soundEnabled)}
                       className={`p-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1 transition cursor-pointer ${
                         soundEnabled 
-                          ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-300' 
-                          : 'bg-slate-100 dark:bg-slate-800 text-slate-500 border-slate-300'
+                          ? 'bg-[#E0A24A]/15 text-[#9E6614] dark:text-[#E0A24A] border-[#E0A24A]/40' 
+                          : 'bg-[#E3E8EE] dark:bg-[#0D1A2B] text-[#132338]/60 dark:text-[#B4C1D1] border-[#132338]/15 dark:border-[#E3E8EE]/15'
                       }`}
                       title={soundEnabled ? 'Alarme sonoro ativado' : 'Alarme sonoro desativado'}
                     >
@@ -474,11 +474,11 @@ export const GmailAlertModal: React.FC<GmailAlertModalProps> = ({
                     value={newSenderInput}
                     onChange={e => setNewSenderInput(e.target.value)}
                     placeholder="Ex: cliente@empresa.com.br, compras@termoprol.com.br"
-                    className="flex-grow border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="flex-grow border border-[#132338]/20 dark:border-[#E3E8EE]/20 bg-white dark:bg-[#0D1A2B] text-[#132338] dark:text-white placeholder:text-[#132338]/40 dark:placeholder:text-[#B4C1D1]/50 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#E0A24A] focus:border-[#E0A24A]"
                   />
                   <button
                     type="submit"
-                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition active:scale-95 flex-shrink-0 cursor-pointer"
+                    className="px-4 py-2 bg-[#E0A24A] hover:bg-[#EBB364] text-[#132338] rounded-xl text-xs font-bold flex items-center gap-1.5 transition active:scale-95 flex-shrink-0 cursor-pointer shadow-xs"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Cadastrar</span>
@@ -490,14 +490,14 @@ export const GmailAlertModal: React.FC<GmailAlertModalProps> = ({
                   {senders.map(s => (
                     <div 
                       key={s} 
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-900 dark:text-blue-200 border border-blue-200 dark:border-blue-800 text-xs font-semibold"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#E3E8EE]/80 dark:bg-[#0D1A2B] text-[#132338] dark:text-[#E3E8EE] border border-[#132338]/15 dark:border-[#E3E8EE]/20 text-xs font-semibold"
                     >
-                      <Mail className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+                      <Mail className="w-3.5 h-3.5 text-[#9E6614] dark:text-[#E0A24A]" />
                       <span>{s}</span>
                       <button
                         type="button"
                         onClick={() => handleRemoveSender(s)}
-                        className="p-0.5 hover:text-red-600 rounded-md transition cursor-pointer"
+                        className="p-0.5 hover:text-red-600 dark:hover:text-red-400 rounded-md transition cursor-pointer"
                         title={`Remover ${s}`}
                       >
                         <X className="w-3.5 h-3.5" />
@@ -505,7 +505,7 @@ export const GmailAlertModal: React.FC<GmailAlertModalProps> = ({
                     </div>
                   ))}
                   {senders.length === 0 && (
-                    <p className="text-xs text-slate-400 italic">
+                    <p className="text-xs text-[#132338]/55 dark:text-[#B4C1D1]/70 italic">
                       Nenhum remetente cadastrado ainda. Adicione o e-mail acima.
                     </p>
                   )}
@@ -514,9 +514,9 @@ export const GmailAlertModal: React.FC<GmailAlertModalProps> = ({
 
               {/* Scanned emails preview */}
               {recentEmails.length > 0 && (
-                <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <div className="space-y-2 pt-2 border-t border-[#132338]/10 dark:border-[#E3E8EE]/10">
                   <div className="flex items-center justify-between">
-                    <h5 className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                    <h5 className="text-xs font-bold text-[#132338] dark:text-[#E3E8EE]">
                       Últimos E-mails Escaneados ({recentEmails.length})
                     </h5>
                     <button
@@ -525,7 +525,7 @@ export const GmailAlertModal: React.FC<GmailAlertModalProps> = ({
                         setActiveTab('history');
                         setEmailHistory(getProcessedEmailsHistory());
                       }}
-                      className="text-xs text-blue-600 hover:underline font-semibold flex items-center gap-1 cursor-pointer"
+                      className="text-xs text-[#9E6614] dark:text-[#E0A24A] hover:underline font-bold flex items-center gap-1 cursor-pointer"
                     >
                       <span>Ver Histórico Completo</span>
                       <History className="w-3.5 h-3.5" />
@@ -539,12 +539,12 @@ export const GmailAlertModal: React.FC<GmailAlertModalProps> = ({
                           key={item.id}
                           className={`p-3 rounded-xl border text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 transition ${
                             isAcked 
-                              ? 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800 opacity-70' 
-                              : 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 text-amber-950 dark:text-amber-100 font-semibold shadow-xs'
+                              ? 'bg-[#E3E8EE]/50 dark:bg-[#0D1A2B]/80 border-[#132338]/10 dark:border-[#E3E8EE]/10 opacity-75' 
+                              : 'bg-[#E0A24A]/15 dark:bg-[#E0A24A]/10 border-[#E0A24A]/50 text-[#132338] dark:text-[#E3E8EE] font-semibold shadow-xs'
                           }`}
                         >
                           <div>
-                            <div className="font-bold flex items-center gap-1.5">
+                            <div className="font-bold flex items-center gap-1.5 text-[#132338] dark:text-white">
                               <span>{item.subject}</span>
                               {!isAcked && (
                                 <span className="text-[10px] bg-red-600 text-white px-1.5 py-0.2 rounded font-black">
@@ -552,15 +552,15 @@ export const GmailAlertModal: React.FC<GmailAlertModalProps> = ({
                                 </span>
                               )}
                             </div>
-                            <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                            <div className="text-[11px] text-[#132338]/65 dark:text-[#B4C1D1]">
                               De: {item.sender} &bull; {item.date}
                             </div>
                             {item.parsedOrder && (
                               <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
-                                <span className="text-[10px] px-2 py-0.5 rounded-md font-mono font-bold bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                                <span className="text-[10px] px-2 py-0.5 rounded-md font-mono font-bold bg-[#132338] dark:bg-[#0D1A2B] text-[#E0A24A] border border-[#E0A24A]/30">
                                   PV: {item.parsedOrder.orderNumber}
                                 </span>
-                                <span className="text-[10px] px-2 py-0.5 rounded-md font-bold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
+                                <span className="text-[10px] px-2 py-0.5 rounded-md font-bold bg-[#E3E8EE] dark:bg-[#192F4B] text-[#132338] dark:text-[#E3E8EE] border border-[#132338]/15 dark:border-[#E3E8EE]/15">
                                   {item.parsedOrder.customer}
                                 </span>
                                 <span className="text-[10px] px-2 py-0.5 rounded-md font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
@@ -578,7 +578,7 @@ export const GmailAlertModal: React.FC<GmailAlertModalProps> = ({
                                   onStartOrderFromEmail(item.parsedOrder, item);
                                   onClose();
                                 }}
-                                className="px-3 py-1 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-bold transition flex items-center gap-1 shadow-xs active:scale-95 cursor-pointer"
+                                className="px-3 py-1 bg-[#E0A24A] hover:bg-[#EBB364] text-[#132338] rounded-lg text-xs font-bold transition flex items-center gap-1 shadow-xs active:scale-95 cursor-pointer"
                               >
                                 <Plus className="w-3.5 h-3.5" />
                                 <span>Iniciar Pedido</span>
@@ -612,13 +612,13 @@ export const GmailAlertModal: React.FC<GmailAlertModalProps> = ({
             <div className="space-y-4">
               
               {/* History Header & Search */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-700/80">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#E3E8EE]/70 dark:bg-[#0D1A2B] p-4 rounded-2xl border border-[#132338]/12 dark:border-[#E3E8EE]/15">
                 <div>
-                  <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                    <History className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                  <h4 className="text-sm font-bold text-[#132338] dark:text-white flex items-center gap-2">
+                    <History className="w-4 h-4 text-[#9E6614] dark:text-[#E0A24A]" />
                     <span>Histórico dos Últimos 10 E-mails Processados</span>
                   </h4>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  <p className="text-xs text-[#132338]/65 dark:text-[#B4C1D1] mt-0.5">
                     Pedidos de venda filtrados e extraídos diretamente das mensagens recebidas
                   </p>
                 </div>
@@ -630,7 +630,7 @@ export const GmailAlertModal: React.FC<GmailAlertModalProps> = ({
                       setEmailHistory(getProcessedEmailsHistory());
                       onShowToast('Histórico atualizado.', 'info');
                     }}
-                    className="p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition cursor-pointer"
+                    className="p-2 text-[#132338]/75 dark:text-[#E3E8EE] hover:bg-[#D5DEE8] dark:hover:bg-[#192F4B] rounded-xl transition cursor-pointer"
                     title="Atualizar lista do histórico"
                   >
                     <RefreshCw className="w-4 h-4" />
@@ -651,19 +651,19 @@ export const GmailAlertModal: React.FC<GmailAlertModalProps> = ({
 
               {/* Search Bar for History */}
               <div className="relative">
-                <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#132338]/45 dark:text-[#B4C1D1]" />
                 <input
                   type="text"
                   value={historySearchTerm}
                   onChange={e => setHistorySearchTerm(e.target.value)}
                   placeholder="Buscar no histórico por PV, Cliente, data de embarque ou remetente..."
-                  className="w-full pl-9 pr-4 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
+                  className="w-full pl-9 pr-4 py-2 bg-white dark:bg-[#0D1A2B] border border-[#132338]/20 dark:border-[#E3E8EE]/20 rounded-xl text-xs text-[#132338] dark:text-white placeholder:text-[#132338]/45 dark:placeholder:text-[#B4C1D1]/50 focus:outline-none focus:ring-2 focus:ring-[#E0A24A] focus:border-[#E0A24A] transition"
                 />
                 {historySearchTerm && (
                   <button
                     type="button"
                     onClick={() => setHistorySearchTerm('')}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#132338]/55 dark:text-[#B4C1D1] hover:text-[#132338] dark:hover:text-white text-xs cursor-pointer"
                   >
                     Limpar
                   </button>
@@ -679,29 +679,29 @@ export const GmailAlertModal: React.FC<GmailAlertModalProps> = ({
                   return (
                     <div 
                       key={item.id}
-                      className="bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 rounded-2xl p-4 shadow-xs hover:shadow-md transition space-y-3"
+                      className="bg-white dark:bg-[#0D1A2B]/90 border border-[#132338]/12 dark:border-[#E3E8EE]/15 rounded-2xl p-4 shadow-xs hover:shadow-md transition space-y-3"
                     >
                       {/* Top metadata line */}
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-700/60 pb-2.5">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#132338]/10 dark:border-[#E3E8EE]/10 pb-2.5">
                         <div className="flex items-center gap-2">
-                          <span className="w-5 h-5 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center font-bold text-[10px]">
+                          <span className="w-5 h-5 rounded-full bg-[#132338] dark:bg-[#E0A24A] text-[#E0A24A] dark:text-[#132338] flex items-center justify-center font-bold text-[10px]">
                             {index + 1}
                           </span>
-                          <span className="text-xs font-bold text-slate-900 dark:text-white truncate max-w-[280px]">
+                          <span className="text-xs font-bold text-[#132338] dark:text-white truncate max-w-[280px]">
                             {item.sender}
                           </span>
                         </div>
 
-                        <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
-                          <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                        <div className="flex items-center gap-2 text-[11px] text-[#132338]/65 dark:text-[#B4C1D1]">
+                          <Calendar className="w-3.5 h-3.5 text-[#132338]/50 dark:text-[#B4C1D1]" />
                           <span>{item.date || 'Data recente'}</span>
                           {isAcked ? (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800">
+                            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800">
                               <CheckCircle2 className="w-3 h-3" />
                               Visualizado
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-2 py-0.5 rounded-full border border-amber-200 dark:border-amber-800">
+                            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#9E6614] dark:text-[#E0A24A] bg-[#E0A24A]/15 px-2 py-0.5 rounded-full border border-[#E0A24A]/40">
                               Pendente
                             </span>
                           )}
@@ -710,56 +710,56 @@ export const GmailAlertModal: React.FC<GmailAlertModalProps> = ({
 
                       {/* Subject and Email preview */}
                       <div>
-                        <h5 className="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
-                          <Mail className="w-3.5 h-3.5 text-blue-500 shrink-0" />
+                        <h5 className="text-xs font-bold text-[#132338] dark:text-[#E3E8EE] flex items-center gap-1.5">
+                          <Mail className="w-3.5 h-3.5 text-[#9E6614] dark:text-[#E0A24A] shrink-0" />
                           <span>{item.subject}</span>
                         </h5>
-                        <p className="text-[11px] text-slate-600 dark:text-slate-300 italic line-clamp-2 mt-1">
+                        <p className="text-[11px] text-[#132338]/70 dark:text-[#B4C1D1] italic line-clamp-2 mt-1">
                           "{item.snippet}"
                         </p>
                       </div>
 
                       {/* Extracted Fields Highlight Container */}
                       {item.parsedOrder && (
-                        <div className="bg-slate-50 dark:bg-slate-900/80 p-3 rounded-xl border border-slate-200/90 dark:border-slate-700/80 space-y-2">
-                          <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-blue-700 dark:text-blue-300">
+                        <div className="bg-[#F3F5F8] dark:bg-[#132338] p-3 rounded-xl border border-[#132338]/12 dark:border-[#E3E8EE]/15 space-y-2">
+                          <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-[#9E6614] dark:text-[#E0A24A]">
                             <span className="flex items-center gap-1">
                               <Sparkles className="w-3.5 h-3.5" />
                               Dados Extraídos para Pedido de Venda
                             </span>
-                            <span className="text-slate-400 font-normal lowercase">pronto para cadastro</span>
+                            <span className="text-[#132338]/55 dark:text-[#B4C1D1] font-normal lowercase">pronto para cadastro</span>
                           </div>
 
                           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
                             {/* PV */}
-                            <div className="bg-white dark:bg-slate-800 p-2 rounded-lg border border-slate-200 dark:border-slate-700">
-                              <span className="text-[10px] text-slate-400 dark:text-slate-500 font-bold flex items-center gap-1">
-                                <Hash className="w-3 h-3 text-blue-500" />
+                            <div className="bg-white dark:bg-[#0D1A2B] p-2 rounded-lg border border-[#132338]/12 dark:border-[#E3E8EE]/15">
+                              <span className="text-[10px] text-[#132338]/55 dark:text-[#B4C1D1] font-bold flex items-center gap-1">
+                                <Hash className="w-3 h-3 text-[#9E6614] dark:text-[#E0A24A]" />
                                 Pedido de Venda (PV)
                               </span>
-                              <strong className="text-slate-900 dark:text-white font-mono text-xs">
+                              <strong className="text-[#9E6614] dark:text-[#E0A24A] font-mono text-xs">
                                 {item.parsedOrder.orderNumber || 'A definir'}
                               </strong>
                             </div>
 
                             {/* Cliente */}
-                            <div className="bg-white dark:bg-slate-800 p-2 rounded-lg border border-slate-200 dark:border-slate-700">
-                              <span className="text-[10px] text-slate-400 dark:text-slate-500 font-bold flex items-center gap-1">
-                                <Building2 className="w-3 h-3 text-emerald-500" />
+                            <div className="bg-white dark:bg-[#0D1A2B] p-2 rounded-lg border border-[#132338]/12 dark:border-[#E3E8EE]/15">
+                              <span className="text-[10px] text-[#132338]/55 dark:text-[#B4C1D1] font-bold flex items-center gap-1">
+                                <Building2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                                 Cliente / Razão Social
                               </span>
-                              <strong className="text-slate-900 dark:text-white text-xs truncate block" title={item.parsedOrder.customer}>
+                              <strong className="text-[#132338] dark:text-white text-xs truncate block" title={item.parsedOrder.customer}>
                                 {item.parsedOrder.customer || 'A definir'}
                               </strong>
                             </div>
 
                             {/* Prazo de Embarque */}
-                            <div className="bg-white dark:bg-slate-800 p-2 rounded-lg border border-slate-200 dark:border-slate-700">
-                              <span className="text-[10px] text-slate-400 dark:text-slate-500 font-bold flex items-center gap-1">
-                                <Calendar className="w-3 h-3 text-amber-500" />
+                            <div className="bg-white dark:bg-[#0D1A2B] p-2 rounded-lg border border-[#132338]/12 dark:border-[#E3E8EE]/15">
+                              <span className="text-[10px] text-[#132338]/55 dark:text-[#B4C1D1] font-bold flex items-center gap-1">
+                                <Calendar className="w-3 h-3 text-[#9E6614] dark:text-[#E0A24A]" />
                                 Prazo de Embarque
                               </span>
-                              <strong className="text-amber-700 dark:text-amber-300 font-bold text-xs font-mono">
+                              <strong className="text-[#9E6614] dark:text-[#E0A24A] font-bold text-xs font-mono">
                                 {item.parsedOrder.formattedDeliveryDate || item.parsedOrder.deliveryDate || 'Sem prazo'}
                               </strong>
                             </div>
@@ -768,11 +768,11 @@ export const GmailAlertModal: React.FC<GmailAlertModalProps> = ({
                           {/* Detected Environments tags if any */}
                           {item.parsedOrder.detectedEnvironments && item.parsedOrder.detectedEnvironments.length > 0 && (
                             <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                              <span className="text-[10px] text-slate-500 font-semibold">Ambientes identificados:</span>
+                              <span className="text-[10px] text-[#132338]/65 dark:text-[#B4C1D1] font-semibold">Ambientes identificados:</span>
                               {item.parsedOrder.detectedEnvironments.map(env => (
                                 <span 
                                   key={env} 
-                                  className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-100 dark:bg-blue-950/80 text-blue-800 dark:text-blue-200 border border-blue-200 dark:border-blue-800"
+                                  className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#E3E8EE] dark:bg-[#0D1A2B] text-[#132338] dark:text-[#E3E8EE] border border-[#132338]/15 dark:border-[#E3E8EE]/20"
                                 >
                                   {env}
                                 </span>
@@ -784,7 +784,7 @@ export const GmailAlertModal: React.FC<GmailAlertModalProps> = ({
 
                       {/* Expandable full body text */}
                       {isExpanded && item.bodyText && (
-                        <div className="bg-slate-900 text-slate-200 p-3 rounded-xl text-xs font-mono whitespace-pre-wrap max-h-40 overflow-y-auto border border-slate-700 animate-in fade-in duration-150">
+                        <div className="bg-[#0D1A2B] text-[#E3E8EE] p-3 rounded-xl text-xs font-mono whitespace-pre-wrap max-h-40 overflow-y-auto border border-[#E3E8EE]/15 animate-in fade-in duration-150">
                           {item.bodyText}
                         </div>
                       )}
@@ -794,7 +794,7 @@ export const GmailAlertModal: React.FC<GmailAlertModalProps> = ({
                         <button
                           type="button"
                           onClick={() => handleToggleExpandEmail(item.id)}
-                          className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 flex items-center gap-1 transition cursor-pointer"
+                          className="text-[11px] font-semibold text-[#132338]/65 dark:text-[#B4C1D1] hover:text-[#132338] dark:hover:text-white flex items-center gap-1 transition cursor-pointer"
                         >
                           <FileText className="w-3.5 h-3.5" />
                           <span>{isExpanded ? 'Recolher Texto' : 'Ver Corpo Completo do E-mail'}</span>
@@ -810,7 +810,7 @@ export const GmailAlertModal: React.FC<GmailAlertModalProps> = ({
                                 setEmailHistory(getProcessedEmailsHistory());
                                 onShowToast('Alerta marcado como visto!', 'success');
                               }}
-                              className="px-3 py-1.5 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl transition flex items-center gap-1 cursor-pointer font-semibold"
+                              className="px-3 py-1.5 text-xs text-[#132338] dark:text-[#E3E8EE] hover:bg-[#E3E8EE] dark:hover:bg-[#192F4B] rounded-xl transition flex items-center gap-1 cursor-pointer font-semibold"
                             >
                               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
                               <span>Marcar Lido</span>
@@ -824,7 +824,7 @@ export const GmailAlertModal: React.FC<GmailAlertModalProps> = ({
                                 onStartOrderFromEmail(item.parsedOrder, item);
                                 onClose();
                               }}
-                              className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm active:scale-95 cursor-pointer"
+                              className="px-3.5 py-1.5 bg-[#E0A24A] hover:bg-[#EBB364] text-[#132338] rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm active:scale-95 cursor-pointer"
                               title="Preencher Novo Pedido com os dados extraídos deste e-mail histórico"
                             >
                               <Plus className="w-3.5 h-3.5" />
@@ -840,15 +840,15 @@ export const GmailAlertModal: React.FC<GmailAlertModalProps> = ({
 
                 {/* Empty State in History */}
                 {filteredHistory.length === 0 && (
-                  <div className="text-center py-10 bg-slate-50 dark:bg-slate-800/40 rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 space-y-3">
-                    <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 mx-auto flex items-center justify-center">
+                  <div className="text-center py-10 bg-[#E3E8EE]/50 dark:bg-[#0D1A2B]/60 rounded-2xl border border-dashed border-[#132338]/20 dark:border-[#E3E8EE]/20 space-y-3">
+                    <div className="w-12 h-12 rounded-2xl bg-[#E3E8EE] dark:bg-[#132338] text-[#9E6614] dark:text-[#E0A24A] mx-auto flex items-center justify-center">
                       <Inbox className="w-6 h-6" />
                     </div>
                     <div className="max-w-xs mx-auto space-y-1">
-                      <h5 className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                      <h5 className="text-xs font-bold text-[#132338] dark:text-[#E3E8EE]">
                         {historySearchTerm ? 'Nenhum e-mail encontrado para a busca' : 'Nenhum e-mail no histórico'}
                       </h5>
-                      <p className="text-[11px] text-slate-500">
+                      <p className="text-[11px] text-[#132338]/65 dark:text-[#B4C1D1]">
                         {historySearchTerm 
                           ? 'Tente buscar com outro termo como número de PV ou nome do cliente.'
                           : 'Quando o sistema verificar e-mails do Gmail ou receber alertas de remetentes cadastrados, eles serão listados aqui.'
@@ -863,7 +863,7 @@ export const GmailAlertModal: React.FC<GmailAlertModalProps> = ({
                           setEmailHistory(demo);
                           onShowToast('Exemplos de e-mails de demonstração carregados.', 'info');
                         }}
-                        className="px-3 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 text-xs font-semibold rounded-xl text-slate-700 dark:text-slate-200 transition inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+                        className="px-3 py-1.5 bg-white dark:bg-[#132338] border border-[#132338]/20 dark:border-[#E3E8EE]/20 hover:bg-[#E3E8EE] dark:hover:bg-[#192F4B] text-xs font-semibold rounded-xl text-[#132338] dark:text-[#E3E8EE] transition inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
                         <span>Carregar Exemplos no Histórico</span>
@@ -879,7 +879,7 @@ export const GmailAlertModal: React.FC<GmailAlertModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="p-4 bg-slate-100 dark:bg-slate-800/80 border-t border-slate-200 dark:border-slate-700/80 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 shrink-0">
+        <div className="p-4 bg-[#E3E8EE] dark:bg-[#0D1A2B] border-t border-[#132338]/12 dark:border-[#E3E8EE]/15 flex items-center justify-between text-xs text-[#132338]/75 dark:text-[#B4C1D1] shrink-0">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
             <span>Monitoramento automático ativo &bull; Últimos 10 e-mails persistidos</span>
@@ -887,7 +887,7 @@ export const GmailAlertModal: React.FC<GmailAlertModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 bg-slate-800 dark:bg-slate-700 hover:bg-slate-700 dark:hover:bg-slate-600 text-white rounded-xl font-bold transition cursor-pointer"
+            className="px-4 py-2 bg-[#132338] dark:bg-[#E0A24A] hover:bg-[#192F4B] dark:hover:bg-[#EBB364] text-white dark:text-[#132338] rounded-xl font-bold transition cursor-pointer"
           >
             Fechar
           </button>

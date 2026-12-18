@@ -662,10 +662,18 @@ export default function App() {
       {/* Hero Page Title + Primary Right Actions (Screenshots 1-3 Layout) */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 no-print">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-950 dark:text-white">
-            {dashboardTab === 'results' ? 'Resultados da Confecção' : 'Pedidos de Confecção'}
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#132338] dark:text-[#E3E8EE]">
+            {dashboardTab === 'results' ? (
+              <>
+                Resultados da <span className="text-[#9E6614] dark:text-[#E0A24A]">Confecção</span>
+              </>
+            ) : (
+              <>
+                Pedidos de <span className="text-[#9E6614] dark:text-[#E0A24A]">Confecção</span>
+              </>
+            )}
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1 tabular-nums">
+          <p className="text-xs sm:text-sm text-[#132338]/75 dark:text-[#B4C1D1] mt-1 tabular-nums">
             {dashboardStats.active} em produção · {dashboardStats.pending} pendentes ·{' '}
             {dashboardStats.under15} prazo &lt; 15 dias · {dashboardStats.completionPct}% entregues
           </p>
@@ -675,15 +683,15 @@ export default function App() {
         <div className="flex flex-wrap items-center gap-2.5">
           {dashboardTab === 'results' ? (
             <>
-              {/* Segmented Toggle matching Screenshot 3 ("Clinics | Revenue") */}
-              <div className="inline-flex p-1 rounded-xl bg-slate-200/80 dark:bg-white/[0.06] border border-slate-300/70 dark:border-white/[0.09] text-xs font-semibold">
+              {/* Segmented Toggle */}
+              <div className="inline-flex p-1 rounded-xl bg-[#D6DEE8]/90 dark:bg-white/[0.06] border border-[#132338]/15 dark:border-[#E3E8EE]/[0.1] text-xs font-semibold">
                 <button
                   type="button"
                   onClick={() => setMatrixMode('stages')}
                   className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
                     matrixMode === 'stages'
-                      ? 'bg-white dark:bg-white/[0.14] text-slate-950 dark:text-white shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white'
+                      ? 'bg-[#132338] text-[#E0A24A] dark:bg-[#E0A24A] dark:text-[#132338] font-bold shadow-xs'
+                      : 'text-[#132338]/75 dark:text-[#B4C1D1] hover:text-[#132338] dark:hover:text-white'
                   }`}
                 >
                   Etapas
@@ -693,8 +701,8 @@ export default function App() {
                   onClick={() => setMatrixMode('timeline')}
                   className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
                     matrixMode === 'timeline'
-                      ? 'bg-white dark:bg-white/[0.14] text-slate-950 dark:text-white shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white'
+                      ? 'bg-[#132338] text-[#E0A24A] dark:bg-[#E0A24A] dark:text-[#132338] font-bold shadow-xs'
+                      : 'text-[#132338]/75 dark:text-[#B4C1D1] hover:text-[#132338] dark:hover:text-white'
                   }`}
                 >
                   Prazos
@@ -704,7 +712,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleExportOrdersExcel}
-                className="px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-300/80 dark:border-white/[0.1] bg-white/80 dark:bg-white/[0.05] text-slate-800 dark:text-slate-200 hover:bg-white dark:hover:bg-white/[0.1] transition flex items-center gap-1.5 cursor-pointer"
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold border border-[#132338]/15 dark:border-[#E3E8EE]/[0.12] bg-white/85 dark:bg-white/[0.05] text-[#132338] dark:text-[#E3E8EE] hover:bg-white dark:hover:bg-white/[0.1] transition flex items-center gap-1.5 cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Excel</span>
@@ -728,9 +736,9 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => quickImportRef.current?.click()}
-                className="px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-300/80 dark:border-white/[0.1] bg-white/80 dark:bg-white/[0.05] text-slate-800 dark:text-slate-200 hover:bg-white dark:hover:bg-white/[0.1] transition flex items-center gap-1.5 cursor-pointer"
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold border border-[#132338]/15 dark:border-[#E3E8EE]/[0.12] bg-white/85 dark:bg-white/[0.05] text-[#132338] dark:text-[#E3E8EE] hover:bg-white dark:hover:bg-white/[0.1] transition flex items-center gap-1.5 cursor-pointer"
               >
-                <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-500" />
+                <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                 <span className="hidden sm:inline">Importar Excel</span>
               </button>
             </>
@@ -739,16 +747,16 @@ export default function App() {
           <button
             type="button"
             onClick={handleOpenNewOrder}
-            className="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-blue-600 hover:bg-blue-500 text-white shadow-[0_0_24px_-4px_rgba(37,99,235,0.65)] transition flex items-center gap-1.5 active:scale-95 cursor-pointer"
+            className="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-[#E0A24A] hover:bg-[#EBB364] text-[#132338] shadow-[0_6px_22px_-6px_rgba(224,162,74,0.55)] transition flex items-center gap-1.5 active:scale-95 cursor-pointer"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="w-4 h-4 stroke-[2.5]" />
             <span>Novo Pedido</span>
           </button>
         </div>
       </div>
 
       {/* Animated Underline Tabs + Compact Filters */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-200/80 dark:border-white/[0.08] pb-2.5 no-print">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-[#132338]/12 dark:border-[#E3E8EE]/[0.1] pb-2.5 no-print">
         {/* Underline Tabs with Framer Motion layoutId */}
         <nav className="flex items-center gap-5 overflow-x-auto">
           {(['kanban', 'table', 'results', 'calendar'] as ViewMode[]).map(tab => {
@@ -760,17 +768,17 @@ export default function App() {
                 onClick={() => setDashboardTab(tab)}
                 className={`relative pb-2.5 text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap flex items-center gap-2 cursor-pointer ${
                   isActive
-                    ? 'text-slate-950 dark:text-white'
-                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                    ? 'text-[#132338] dark:text-white'
+                    : 'text-[#132338]/60 dark:text-[#9AA9BD] hover:text-[#132338] dark:hover:text-[#E3E8EE]'
                 }`}
               >
                 <span>{tabLabels[tab]}</span>
                 {tab === 'kanban' && (
                   <span
-                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono tabular-nums ${
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono tabular-nums font-bold ${
                       isActive
-                        ? 'bg-blue-600/15 text-blue-700 dark:bg-white/[0.12] dark:text-slate-200'
-                        : 'bg-slate-200/70 text-slate-600 dark:bg-white/[0.06] dark:text-slate-400'
+                        ? 'bg-[#132338] text-[#E0A24A] dark:bg-[#E0A24A]/20 dark:text-[#E0A24A]'
+                        : 'bg-[#132338]/10 text-[#132338]/70 dark:bg-white/[0.08] dark:text-[#B4C1D1]'
                     }`}
                   >
                     {filteredOrders.length}
@@ -780,7 +788,7 @@ export default function App() {
                   <motion.div
                     layoutId="dashboardActiveTab"
                     transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                    className="absolute left-0 right-0 -bottom-[1px] h-[2px] bg-blue-600 dark:bg-blue-400 rounded-full shadow-[0_0_10px_rgba(59,130,246,0.7)]"
+                    className="absolute left-0 right-0 -bottom-[1px] h-[2.5px] bg-[#E0A24A] rounded-full shadow-[0_0_12px_rgba(224,162,74,0.7)]"
                   />
                 )}
               </button>
@@ -793,24 +801,24 @@ export default function App() {
           <select
             value={statusFilter}
             onChange={e => setStatusFilter(e.target.value)}
-            className="rounded-xl px-2.5 py-1.5 text-xs font-semibold bg-white/80 dark:bg-white/[0.05] border border-slate-300/80 dark:border-white/[0.1] text-slate-900 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+            className="rounded-xl px-2.5 py-1.5 text-xs font-semibold bg-white/85 dark:bg-white/[0.05] border border-[#132338]/15 dark:border-[#E3E8EE]/[0.12] text-[#132338] dark:text-[#E3E8EE] focus:outline-none focus:ring-2 focus:ring-[#E0A24A] cursor-pointer"
           >
-            <option value="ALL" className="bg-white dark:bg-[#0D1A36]">
+            <option value="ALL" className="bg-white dark:bg-[#132338]">
               Status: Todos
             </option>
-            <option value="Pendente" className="bg-white dark:bg-[#0D1A36]">
+            <option value="Pendente" className="bg-white dark:bg-[#132338]">
               🔴 Pendente
             </option>
-            <option value="Em Andamento" className="bg-white dark:bg-[#0D1A36]">
+            <option value="Em Andamento" className="bg-white dark:bg-[#132338]">
               🟡 Em Andamento
             </option>
-            <option value="Entregue" className="bg-white dark:bg-[#0D1A36]">
+            <option value="Entregue" className="bg-white dark:bg-[#132338]">
               🟢 Entregue
             </option>
-            <option value="Under15Days" className="bg-white dark:bg-[#0D1A36]">
+            <option value="Under15Days" className="bg-white dark:bg-[#132338]">
               ⏰ Prazo &lt; 15 Dias
             </option>
-            <option value="Atrasado" className="bg-white dark:bg-[#0D1A36]">
+            <option value="Atrasado" className="bg-white dark:bg-[#132338]">
               ⚠️ Atrasados
             </option>
           </select>
@@ -818,15 +826,15 @@ export default function App() {
           <select
             value={appSheetFilter}
             onChange={e => setAppSheetFilter(e.target.value)}
-            className="rounded-xl px-2.5 py-1.5 text-xs font-semibold bg-white/80 dark:bg-white/[0.05] border border-slate-300/80 dark:border-white/[0.1] text-slate-900 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+            className="rounded-xl px-2.5 py-1.5 text-xs font-semibold bg-white/85 dark:bg-white/[0.05] border border-[#132338]/15 dark:border-[#E3E8EE]/[0.12] text-[#132338] dark:text-[#E3E8EE] focus:outline-none focus:ring-2 focus:ring-[#E0A24A] cursor-pointer"
           >
-            <option value="ALL" className="bg-white dark:bg-[#0D1A36]">
+            <option value="ALL" className="bg-white dark:bg-[#132338]">
               AppSheet: Todos
             </option>
-            <option value="SIM" className="bg-white dark:bg-[#0D1A36]">
+            <option value="SIM" className="bg-white dark:bg-[#132338]">
               AppSheet: SIM
             </option>
-            <option value="NÃO" className="bg-white dark:bg-[#0D1A36]">
+            <option value="NÃO" className="bg-white dark:bg-[#132338]">
               AppSheet: NÃO
             </option>
           </select>
@@ -834,21 +842,21 @@ export default function App() {
           <select
             value={sortBy}
             onChange={e => setSortBy(e.target.value as any)}
-            className="rounded-xl px-2.5 py-1.5 text-xs font-semibold bg-white/80 dark:bg-white/[0.05] border border-slate-300/80 dark:border-white/[0.1] text-slate-900 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+            className="rounded-xl px-2.5 py-1.5 text-xs font-semibold bg-white/85 dark:bg-white/[0.05] border border-[#132338]/15 dark:border-[#E3E8EE]/[0.12] text-[#132338] dark:text-[#E3E8EE] focus:outline-none focus:ring-2 focus:ring-[#E0A24A] cursor-pointer"
           >
-            <option value="status" className="bg-white dark:bg-[#0D1A36]">
+            <option value="status" className="bg-white dark:bg-[#132338]">
               Ordem: Pendentes → Entregues
             </option>
-            <option value="urgency" className="bg-white dark:bg-[#0D1A36]">
+            <option value="urgency" className="bg-white dark:bg-[#132338]">
               Ordem: Mais Urgentes
             </option>
-            <option value="orderNumber" className="bg-white dark:bg-[#0D1A36]">
+            <option value="orderNumber" className="bg-white dark:bg-[#132338]">
               Ordem: Nº Pedido
             </option>
-            <option value="customer" className="bg-white dark:bg-[#0D1A36]">
+            <option value="customer" className="bg-white dark:bg-[#132338]">
               Ordem: Cliente
             </option>
-            <option value="newest" className="bg-white dark:bg-[#0D1A36]">
+            <option value="newest" className="bg-white dark:bg-[#132338]">
               Ordem: Mais Recentes
             </option>
           </select>
@@ -861,7 +869,7 @@ export default function App() {
                 setStatusFilter('ALL');
                 setAppSheetFilter('ALL');
               }}
-              className="px-2.5 py-1.5 text-xs font-semibold text-blue-600 dark:text-blue-300 hover:underline cursor-pointer"
+              className="px-2.5 py-1.5 text-xs font-semibold text-[#9E6614] dark:text-[#E0A24A] hover:underline cursor-pointer"
             >
               Limpar filtros
             </button>
@@ -927,8 +935,8 @@ export default function App() {
 
   const appSurfaceClass =
     themeMode === 'dark'
-      ? 'bg-[#050A17] text-slate-100'
-      : 'bg-[#EEF3FA] text-slate-950';
+      ? 'bg-[#0F1E31] text-[#E3E8EE]'
+      : 'bg-[#E3E8EE] text-[#132338]';
 
   return (
     <div
@@ -937,21 +945,21 @@ export default function App() {
       }`}
     >
 
-      {/* Ambient Radial Mesh Backdrop for Authentic Frosted Glass Depth */}
+      {/* Ambient Radial Mesh Backdrop — Azul Comando + Névoa de Aço + Âmbar Latão */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden no-print">
         <div
           className={`absolute -top-36 -left-24 w-[620px] h-[620px] rounded-full blur-[130px] transition-opacity duration-500 ${
-            themeMode === 'dark' ? 'bg-blue-600/20 opacity-100' : 'bg-blue-400/20 opacity-80'
+            themeMode === 'dark' ? 'bg-[#1D3B60]/45 opacity-100' : 'bg-[#B7C7DB]/35 opacity-80'
           }`}
         />
         <div
           className={`absolute top-1/3 right-[-120px] w-[520px] h-[520px] rounded-full blur-[140px] transition-opacity duration-500 ${
-            themeMode === 'dark' ? 'bg-indigo-600/15 opacity-100' : 'bg-indigo-300/20 opacity-75'
+            themeMode === 'dark' ? 'bg-[#E0A24A]/10 opacity-100' : 'bg-[#E0A24A]/15 opacity-75'
           }`}
         />
         <div
           className={`absolute -bottom-32 left-1/3 w-[560px] h-[560px] rounded-full blur-[140px] transition-opacity duration-500 ${
-            themeMode === 'dark' ? 'bg-emerald-500/15 opacity-100' : 'bg-teal-300/20 opacity-75'
+            themeMode === 'dark' ? 'bg-[#183150]/45 opacity-100' : 'bg-[#CED8E5]/45 opacity-75'
           }`}
         />
       </div>
@@ -1031,26 +1039,26 @@ export default function App() {
             <header
               className={`h-16 px-4 sm:px-6 border-b flex items-center justify-between gap-4 no-print sticky top-0 z-20 backdrop-blur-2xl ${
                 themeMode === 'dark'
-                  ? 'bg-[#071024]/60 border-white/[0.08] text-slate-200'
-                  : 'bg-white/70 border-slate-200/80 text-slate-950'
+                  ? 'bg-[#0D1A2B]/80 border-[#E3E8EE]/[0.1] text-[#E3E8EE]'
+                  : 'bg-[#F3F5F8]/85 border-[#132338]/12 text-[#132338]'
               }`}
             >
               {/* Left: Breadcrumb + Search Input */}
               <div className="flex items-center gap-4 min-w-0 flex-1">
-                <div className="hidden md:flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 shrink-0">
+                <div className="hidden md:flex items-center gap-1.5 text-xs text-[#132338]/60 dark:text-[#9AA9BD] shrink-0">
                   <button
                     type="button"
                     onClick={() => setCurrentView('dashboard')}
-                    className="hover:text-slate-950 dark:hover:text-white transition cursor-pointer"
+                    className="hover:text-[#132338] dark:hover:text-white transition cursor-pointer"
                   >
                     Termoprol
                   </button>
                   <ChevronRight className="w-3.5 h-3.5 opacity-60" />
-                  <span className="hover:text-slate-950 dark:hover:text-white transition">
+                  <span className="hover:text-[#132338] dark:hover:text-white transition">
                     Produção
                   </span>
                   <ChevronRight className="w-3.5 h-3.5 opacity-60" />
-                  <span className="font-semibold text-slate-950 dark:text-white">
+                  <span className="font-semibold text-[#132338] dark:text-[#E0A24A]">
                     {currentView === 'detail'
                       ? activeOrder?.orderNumber || 'Pedido'
                       : tabLabels[dashboardTab]}
@@ -1060,25 +1068,25 @@ export default function App() {
                 {/* Frosted Search Input with ⌘K hint */}
                 {currentView === 'dashboard' && (
                   <div className="relative w-full max-w-xs sm:max-w-sm">
-                    <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#132338]/50 dark:text-[#9AA9BD]" />
                     <input
                       ref={searchInputRef}
                       type="text"
                       value={searchTerm}
                       onChange={e => setSearchTerm(e.target.value)}
                       placeholder="Buscar PV, cliente, máquina..."
-                      className="w-full pl-8 pr-12 py-1.5 rounded-xl text-xs font-medium bg-white/80 dark:bg-white/[0.05] border border-slate-300/80 dark:border-white/[0.1] text-slate-950 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/60 transition"
+                      className="w-full pl-8 pr-12 py-1.5 rounded-xl text-xs font-medium bg-white/85 dark:bg-white/[0.05] border border-[#132338]/15 dark:border-[#E3E8EE]/[0.12] text-[#132338] dark:text-white placeholder:text-[#132338]/45 dark:placeholder:text-[#8E9EB2] focus:outline-none focus:ring-2 focus:ring-[#E0A24A]/70 transition"
                     />
                     {searchTerm ? (
                       <button
                         type="button"
                         onClick={() => setSearchTerm('')}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 hover:text-slate-800 dark:hover:text-white cursor-pointer"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-[#132338]/50 hover:text-[#132338] dark:hover:text-white cursor-pointer"
                       >
                         ×
                       </button>
                     ) : (
-                      <kbd className="hidden sm:inline-block absolute right-2.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 text-[10px] font-mono rounded bg-slate-200/80 dark:bg-white/[0.08] text-slate-600 dark:text-slate-400 border border-slate-300/70 dark:border-white/10">
+                      <kbd className="hidden sm:inline-block absolute right-2.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 text-[10px] font-mono rounded bg-[#E3E8EE] dark:bg-white/[0.08] text-[#132338]/75 dark:text-[#B4C1D1] border border-[#132338]/15 dark:border-white/10">
                         ⌘K
                       </kbd>
                     )}
@@ -1100,8 +1108,8 @@ export default function App() {
                       : gmailUser
                         ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/20'
                         : themeMode === 'dark'
-                          ? 'bg-white/[0.05] text-slate-300 border-white/10 hover:bg-white/10'
-                          : 'bg-slate-100 text-slate-800 border-slate-200 hover:bg-slate-200'
+                          ? 'bg-white/[0.05] text-[#E3E8EE] border-white/10 hover:bg-white/10'
+                          : 'bg-[#E3E8EE] text-[#132338] border-[#132338]/15 hover:bg-[#D5DDE7]'
                   }`}
                   title="Monitor de E-mails Gmail"
                 >
@@ -1129,13 +1137,13 @@ export default function App() {
                   onClick={toggleTheme}
                   className={`p-2 rounded-xl border transition cursor-pointer ${
                     themeMode === 'dark'
-                      ? 'bg-white/[0.05] hover:bg-white/[0.1] text-amber-300 border-white/10'
-                      : 'bg-amber-100 hover:bg-amber-200 text-amber-950 border-amber-300'
+                      ? 'bg-white/[0.05] hover:bg-white/[0.1] text-[#E0A24A] border-white/10'
+                      : 'bg-[#E0A24A]/25 hover:bg-[#E0A24A]/40 text-[#132338] border-[#E0A24A]/50'
                   }`}
                   title={
                     themeMode === 'dark'
-                      ? 'Ativar Layout Claro (Escrita Escura)'
-                      : 'Ativar Glass Escuro'
+                      ? 'Ativar Layout Claro (Névoa de Aço)'
+                      : 'Ativar Azul Comando (Escuro)'
                   }
                 >
                   {themeMode === 'dark' ? (
@@ -1153,12 +1161,12 @@ export default function App() {
                   onClick={cycleFontMode}
                   className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold transition cursor-pointer ${
                     themeMode === 'dark'
-                      ? 'bg-white/[0.05] hover:bg-white/[0.1] text-slate-200 border-white/10'
-                      : 'bg-white/85 hover:bg-slate-100 text-slate-800 border-slate-300/80'
+                      ? 'bg-white/[0.05] hover:bg-white/[0.1] text-[#E3E8EE] border-white/10'
+                      : 'bg-white/85 hover:bg-[#E3E8EE] text-[#132338] border-[#132338]/15'
                   }`}
                   title="Alternar Fonte de Leitura (Jakarta / DM Sans / IBM Plex)"
                 >
-                  <Type className="w-3.5 h-3.5 text-blue-500" />
+                  <Type className="w-3.5 h-3.5 text-[#9E6614] dark:text-[#E0A24A]" />
                   <span className="hidden sm:inline">{fontMode === 'jakarta' ? 'Jakarta' : fontMode === 'dmsans' ? 'DM Sans' : 'IBM Plex'}</span>
                 </motion.button>
 
@@ -1182,7 +1190,7 @@ export default function App() {
                 >
                   <Bell className="w-4 h-4" />
                   {urgentBellCount > 0 && (
-                    <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-blue-500 text-white text-[10px] font-mono font-bold flex items-center justify-center shadow-sm">
+                    <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#E0A24A] text-[#132338] text-[10px] font-mono font-bold flex items-center justify-center shadow-sm">
                       {urgentBellCount}
                     </span>
                   )}
@@ -1196,8 +1204,8 @@ export default function App() {
                   onClick={toggleLayout}
                   className={`hidden sm:flex p-2 rounded-xl border transition cursor-pointer ${
                     themeMode === 'dark'
-                      ? 'bg-white/[0.05] hover:bg-white/[0.1] text-slate-300 border-white/10'
-                      : 'bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-200'
+                      ? 'bg-[#132338]/75 hover:bg-[#132338] text-[#E3E8EE] border-[#E3E8EE]/12'
+                      : 'bg-[#E3E8EE]/85 hover:bg-[#D5DEE8] text-[#132338] border-[#132338]/12'
                   }`}
                   title="Alternar para Cabeçalho Superior"
                 >
@@ -1210,7 +1218,7 @@ export default function App() {
                   whileHover={{ scale: 1.04 }}
                   whileTap={{ scale: 0.94 }}
                   onClick={handleOpenNewOrder}
-                  className="px-3 py-1.5 text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white rounded-xl shadow-[0_0_20px_-4px_rgba(37,99,235,0.65)] transition flex items-center gap-1 cursor-pointer"
+                  className="px-3 py-1.5 text-xs font-bold bg-[#E0A24A] hover:bg-[#EBB364] text-[#132338] rounded-xl shadow-[0_6px_20px_-6px_rgba(224,162,74,0.65)] transition flex items-center gap-1 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Novo</span>
@@ -1223,12 +1231,12 @@ export default function App() {
                   className="relative hidden sm:flex cursor-pointer"
                   title={gmailUser?.email || 'Conta Termoprol'}
                 >
-                  <div className="w-8 h-8 rounded-full bg-slate-200 dark:bg-white/15 text-slate-900 dark:text-white text-[11px] font-bold flex items-center justify-center border border-slate-300 dark:border-white/15">
+                  <div className="w-8 h-8 rounded-full bg-[#132338] dark:bg-[#E3E8EE]/15 text-[#E0A24A] dark:text-[#E3E8EE] text-[11px] font-bold flex items-center justify-center border border-[#132338]/20 dark:border-[#E3E8EE]/20">
                     {userInitials}
                   </div>
                   <span
                     className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ${
-                      themeMode === 'dark' ? 'ring-[#071024]' : 'ring-white'
+                      themeMode === 'dark' ? 'ring-[#0F1E31]' : 'ring-[#F3F5F8]'
                     } ${gmailUser ? 'bg-emerald-400' : 'bg-slate-400'}`}
                   />
                 </button>
@@ -1248,7 +1256,7 @@ export default function App() {
                     value={searchTerm}
                     onChange={e => setSearchTerm(e.target.value)}
                     placeholder="Buscar PV, cliente, máquina... (⌘K)"
-                    className="w-full pl-8 pr-8 py-2 rounded-xl text-xs font-medium bg-white/80 dark:bg-white/[0.06] border border-slate-300/80 dark:border-white/[0.1] text-slate-950 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/60"
+                    className="w-full pl-8 pr-8 py-2 rounded-xl text-xs font-medium bg-[#F3F5F8]/90 dark:bg-[#132338]/75 border border-[#132338]/15 dark:border-[#E3E8EE]/15 text-[#132338] dark:text-[#E3E8EE] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#E0A24A]/65"
                   />
                   {searchTerm && (
                     <button
@@ -1315,21 +1323,21 @@ export default function App() {
 
       {/* Nomenclature Consultation Modal */}
       {isNomenclatureModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/65 dark:bg-black/75 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
-          <div className="bg-white/95 dark:bg-[#0B1733] border border-slate-200 dark:border-white/15 max-w-5xl w-full max-h-[92vh] flex flex-col rounded-2xl shadow-2xl overflow-hidden text-slate-900 dark:text-slate-100">
-            <div className="px-5 py-4 bg-slate-50/90 dark:bg-[#071024] border-b border-slate-200 dark:border-white/10 flex items-center justify-between gap-3">
+        <div className="fixed inset-0 z-50 bg-[#0F1E31]/70 dark:bg-black/75 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
+          <div className="bg-[#F3F5F8] dark:bg-[#132338] border border-[#132338]/15 dark:border-[#E3E8EE]/15 max-w-5xl w-full max-h-[92vh] flex flex-col rounded-2xl shadow-2xl overflow-hidden text-[#132338] dark:text-[#E3E8EE]">
+            <div className="px-5 py-4 bg-[#E3E8EE]/90 dark:bg-[#0D1A2B] border-b border-[#132338]/12 dark:border-[#E3E8EE]/12 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="p-2.5 bg-blue-600/15 dark:bg-blue-600/20 text-blue-600 dark:text-blue-400 rounded-xl border border-blue-500/25 dark:border-blue-500/30">
+                <div className="p-2.5 bg-[#132338] dark:bg-[#E0A24A]/15 text-[#E0A24A] rounded-xl border border-[#E0A24A]/30">
                   <Sliders className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-sm sm:text-base font-bold text-slate-950 dark:text-white flex items-center gap-2">
+                  <h3 className="text-sm sm:text-base font-bold text-[#132338] dark:text-white flex items-center gap-2">
                     <span>Consulta de Nomenclaturas Termoprol</span>
-                    <span className="text-[10px] bg-blue-50 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-400/30 px-2 py-0.5 rounded-full font-mono">
+                    <span className="text-[10px] bg-[#E0A24A]/20 text-[#9E6614] dark:text-[#E0A24A] border border-[#E0A24A]/40 px-2 py-0.5 rounded-full font-mono font-bold">
                       Linha T (Rev-12) &amp; QC/QF (Rev-07)
                     </span>
                   </h3>
-                  <p className="text-xs text-slate-600 dark:text-slate-400">
+                  <p className="text-xs text-slate-600 dark:text-[#B4C1D1]">
                     Consulte o significado de cada sigla do modelo da máquina ou do quadro de comando
                   </p>
                 </div>
@@ -1338,7 +1346,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setIsNomenclatureModalOpen(false)}
-                className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-white/10 rounded-lg transition text-base font-bold cursor-pointer"
+                className="p-1.5 text-slate-500 dark:text-[#B4C1D1] hover:text-[#132338] dark:hover:text-white hover:bg-[#132338]/10 dark:hover:bg-white/10 rounded-lg transition text-base font-bold cursor-pointer"
                 title="Fechar Consulta"
               >
                 ✕
@@ -1365,8 +1373,8 @@ export default function App() {
 
       {/* Modal Confirmation for Order Deletion */}
       {orderToDelete && (
-        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#0D1A36] rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-white/15">
+        <div className="fixed inset-0 z-50 bg-[#0F1E31]/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#F3F5F8] dark:bg-[#132338] rounded-2xl max-w-md w-full p-6 shadow-2xl border border-[#132338]/15 dark:border-[#E3E8EE]/15">
             <div className="flex items-center gap-3 text-red-600 dark:text-red-400 mb-3">
               <div className="w-10 h-10 rounded-xl bg-red-100 dark:bg-red-500/15 flex items-center justify-center flex-shrink-0">
                 <Trash2 className="w-5 h-5" />

@@ -153,24 +153,24 @@ export const CatalogModal: React.FC<CatalogModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-950/65 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white/95 dark:bg-[#0B1733]/95 backdrop-blur-2xl w-full max-w-4xl rounded-2xl shadow-2xl border border-slate-200 dark:border-white/15 overflow-hidden flex flex-col max-h-[92vh] text-slate-900 dark:text-slate-100">
+    <div className="fixed inset-0 bg-[#0F1E31]/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+      <div className="bg-[#F3F5F8] dark:bg-[#132338] backdrop-blur-2xl w-full max-w-4xl rounded-2xl shadow-2xl border border-[#132338]/15 dark:border-[#E3E8EE]/15 overflow-hidden flex flex-col max-h-[92vh] text-[#132338] dark:text-[#E3E8EE]">
         
         {/* Header */}
-        <div className="bg-slate-100/90 dark:bg-[#071126] px-6 py-4 flex items-center justify-between border-b border-slate-200 dark:border-white/10">
+        <div className="bg-[#E3E8EE]/90 dark:bg-[#0D1A2B] px-6 py-4 flex items-center justify-between border-b border-[#132338]/12 dark:border-[#E3E8EE]/12">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-amber-500/15 dark:bg-amber-500/20 rounded-xl text-amber-600 dark:text-amber-300 border border-amber-500/25">
+            <div className="p-2 bg-[#132338] dark:bg-[#E0A24A]/15 rounded-xl text-[#E0A24A] border border-[#E0A24A]/30">
               <BookMarked className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-bold text-base text-slate-950 dark:text-white">Catálogo de Itens & Códigos</h3>
-              <p className="text-xs text-slate-600 dark:text-slate-400">Banco de peças para autopreenchimento por código</p>
+              <h3 className="font-bold text-base text-[#132338] dark:text-white">Catálogo de Itens &amp; Códigos</h3>
+              <p className="text-xs text-slate-600 dark:text-[#B4C1D1]">Banco de peças para autopreenchimento por código</p>
             </div>
           </div>
           <button 
             type="button"
             onClick={onClose}
-            className="text-slate-500 hover:text-slate-950 dark:text-slate-400 dark:hover:text-white p-1.5 rounded-lg hover:bg-slate-200/70 dark:hover:bg-white/10 transition cursor-pointer"
+            className="text-slate-500 hover:text-[#132338] dark:text-[#B4C1D1] dark:hover:text-white p-1.5 rounded-lg hover:bg-[#132338]/10 dark:hover:bg-white/10 transition cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -229,9 +229,9 @@ export const CatalogModal: React.FC<CatalogModalProps> = ({
           </div>
 
           {/* Quick Manual Item Add Form */}
-          <div className="bg-slate-50 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10 p-4 rounded-xl space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
-              <Plus className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+          <div className="bg-[#E3E8EE]/70 dark:bg-[#0D1A2B]/65 border border-[#132338]/12 dark:border-[#E3E8EE]/12 p-4 rounded-xl space-y-3">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-[#132338] dark:text-[#E3E8EE] flex items-center gap-1.5">
+              <Plus className="w-4 h-4 text-[#9E6614] dark:text-[#E0A24A]" />
               <span>Cadastrar Novo Item Manualmente</span>
             </h4>
             
@@ -243,7 +243,7 @@ export const CatalogModal: React.FC<CatalogModalProps> = ({
                   value={code}
                   onChange={e => setCode(e.target.value.toUpperCase())}
                   required
-                  className="w-full border border-slate-300 dark:border-white/15 rounded-lg p-2 text-xs font-mono font-bold uppercase text-blue-700 dark:text-blue-300 bg-white dark:bg-[#08132B] focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  className="w-full border border-[#132338]/15 dark:border-[#E3E8EE]/15 rounded-lg p-2 text-xs font-mono font-bold uppercase text-[#9E6614] dark:text-[#E0A24A] bg-white dark:bg-[#0F1E31] focus:ring-2 focus:ring-[#E0A24A] focus:outline-none"
                 />
               </div>
 
@@ -254,7 +254,7 @@ export const CatalogModal: React.FC<CatalogModalProps> = ({
                   value={name}
                   onChange={e => setName(e.target.value)}
                   required
-                  className="w-full border border-slate-300 dark:border-white/15 rounded-lg p-2 text-xs text-slate-800 dark:text-white bg-white dark:bg-[#08132B] focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  className="w-full border border-[#132338]/15 dark:border-[#E3E8EE]/15 rounded-lg p-2 text-xs text-[#132338] dark:text-white bg-white dark:bg-[#0F1E31] focus:ring-2 focus:ring-[#E0A24A] focus:outline-none"
                 />
               </div>
 
@@ -262,7 +262,7 @@ export const CatalogModal: React.FC<CatalogModalProps> = ({
                 <select
                   value={category}
                   onChange={e => setCategory(e.target.value)}
-                  className="w-full border border-slate-300 dark:border-white/15 rounded-lg p-2 text-xs bg-white dark:bg-[#08132B] text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  className="w-full border border-[#132338]/15 dark:border-[#E3E8EE]/15 rounded-lg p-2 text-xs bg-white dark:bg-[#0F1E31] text-[#132338] dark:text-[#E3E8EE] focus:ring-2 focus:ring-[#E0A24A] focus:outline-none"
                 >
                   <option value="Máquinas">Máquinas</option>
                   <option value="Quadros">Quadros</option>
@@ -278,14 +278,14 @@ export const CatalogModal: React.FC<CatalogModalProps> = ({
                   placeholder="Unidade"
                   value={unit}
                   onChange={e => setUnit(e.target.value.toUpperCase())}
-                  className="w-full border border-slate-300 dark:border-white/15 rounded-lg p-2 text-xs text-center uppercase bg-white dark:bg-[#08132B] text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  className="w-full border border-[#132338]/15 dark:border-[#E3E8EE]/15 rounded-lg p-2 text-xs text-center uppercase bg-white dark:bg-[#0F1E31] text-[#132338] dark:text-white focus:ring-2 focus:ring-[#E0A24A] focus:outline-none"
                 />
               </div>
 
               <div className="sm:col-span-2">
                 <button
                   type="submit"
-                  className="w-full py-2 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs rounded-lg transition shadow-sm flex items-center justify-center gap-1 active:scale-95 cursor-pointer"
+                  className="w-full py-2 bg-[#E0A24A] hover:bg-[#EBB364] text-[#132338] font-bold text-xs rounded-lg transition shadow-sm flex items-center justify-center gap-1 active:scale-95 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Salvar</span>
@@ -298,10 +298,10 @@ export const CatalogModal: React.FC<CatalogModalProps> = ({
           <div>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
               <div className="flex items-center gap-2">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-[#132338] dark:text-[#E3E8EE]">
                   Itens Cadastrados no Banco
                 </h4>
-                <span className="bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 text-xs px-2 py-0.5 rounded-full font-bold font-mono tabular-nums">
+                <span className="bg-[#E3E8EE] dark:bg-white/10 text-[#132338] dark:text-[#E3E8EE] text-xs px-2 py-0.5 rounded-full font-bold font-mono tabular-nums">
                   {filteredCatalog.length} de {catalog.length}
                 </span>
               </div>
@@ -315,14 +315,14 @@ export const CatalogModal: React.FC<CatalogModalProps> = ({
                     value={searchTerm}
                     onChange={e => setSearchTerm(e.target.value)}
                     placeholder="Filtrar código, nome..."
-                    className="border border-slate-300 dark:border-white/15 rounded-lg pl-8 pr-3 py-1 text-xs bg-white dark:bg-[#08132B] text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:outline-none w-44"
+                    className="border border-[#132338]/15 dark:border-[#E3E8EE]/15 rounded-lg pl-8 pr-3 py-1 text-xs bg-white dark:bg-[#0D1A2B] text-[#132338] dark:text-white focus:ring-2 focus:ring-[#E0A24A] focus:outline-none w-44"
                   />
                 </div>
 
                 <select
                   value={selectedCategory}
                   onChange={e => setSelectedCategory(e.target.value)}
-                  className="border border-slate-300 dark:border-white/15 rounded-lg px-2.5 py-1 text-xs bg-white dark:bg-[#08132B] text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  className="border border-[#132338]/15 dark:border-[#E3E8EE]/15 rounded-lg px-2.5 py-1 text-xs bg-white dark:bg-[#0D1A2B] text-[#132338] dark:text-[#E3E8EE] focus:ring-2 focus:ring-[#E0A24A] focus:outline-none"
                 >
                   <option value="ALL">Todas Categorias</option>
                   {categories.map(cat => (
@@ -332,9 +332,9 @@ export const CatalogModal: React.FC<CatalogModalProps> = ({
               </div>
             </div>
 
-            <div className="border border-slate-200 dark:border-white/10 rounded-xl overflow-hidden max-h-64 overflow-y-auto">
+            <div className="border border-[#132338]/12 dark:border-[#E3E8EE]/12 rounded-xl overflow-hidden max-h-64 overflow-y-auto">
               <table className="w-full text-left text-xs border-collapse">
-                <thead className="bg-slate-100 dark:bg-[#071126] text-slate-600 dark:text-slate-300 font-semibold uppercase border-b border-slate-200 dark:border-white/10 sticky top-0 z-10">
+                <thead className="bg-[#E3E8EE] dark:bg-[#0D1A2B] text-[#132338] dark:text-[#E3E8EE] font-semibold uppercase border-b border-[#132338]/12 dark:border-[#E3E8EE]/12 sticky top-0 z-10">
                   <tr>
                     <th className="p-2.5 w-32">Código</th>
                     <th className="p-2.5">Descrição / Nome do Item</th>
@@ -343,7 +343,7 @@ export const CatalogModal: React.FC<CatalogModalProps> = ({
                     <th className="p-2.5 text-right w-16">Ação</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06] bg-white dark:bg-[#0B1733]">
+                <tbody className="divide-y divide-[#132338]/10 dark:divide-white/[0.06] bg-white dark:bg-[#132338]">
                   {filteredCatalog.length === 0 ? (
                     <tr>
                       <td colSpan={5} className="p-6 text-center text-slate-400">
@@ -352,19 +352,19 @@ export const CatalogModal: React.FC<CatalogModalProps> = ({
                     </tr>
                   ) : (
                     filteredCatalog.map(item => (
-                      <tr key={item.code} className="hover:bg-slate-50 dark:hover:bg-white/[0.04] transition">
-                        <td className="p-2.5 font-mono font-bold text-blue-600 dark:text-blue-300">
+                      <tr key={item.code} className="hover:bg-[#E0A24A]/[0.08] dark:hover:bg-white/[0.04] transition">
+                        <td className="p-2.5 font-mono font-bold text-[#9E6614] dark:text-[#E0A24A]">
                           {item.code}
                         </td>
-                        <td className="p-2.5 text-slate-800 dark:text-slate-200 font-medium">
+                        <td className="p-2.5 text-[#132338] dark:text-[#E3E8EE] font-medium">
                           {item.name}
                         </td>
                         <td className="p-2.5">
-                          <span className="px-2 py-0.5 bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-300 rounded text-[11px] font-medium border border-slate-200 dark:border-white/10">
+                          <span className="px-2 py-0.5 bg-[#E3E8EE]/80 dark:bg-white/10 text-[#132338] dark:text-[#E3E8EE] rounded text-[11px] font-medium border border-[#132338]/10 dark:border-white/10">
                             {item.category || 'Geral'}
                           </span>
                         </td>
-                        <td className="p-2.5 text-center text-slate-500 dark:text-slate-400 font-mono text-[11px]">
+                        <td className="p-2.5 text-center text-slate-500 dark:text-[#B4C1D1] font-mono text-[11px]">
                           {item.unit || 'UN'}
                         </td>
                         <td className="p-2.5 text-right">
@@ -388,7 +388,7 @@ export const CatalogModal: React.FC<CatalogModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="bg-slate-50 dark:bg-[#071126] px-6 py-3 border-t border-slate-200 dark:border-white/10 flex items-center justify-between">
+        <div className="bg-[#E3E8EE]/90 dark:bg-[#0D1A2B] px-6 py-3 border-t border-[#132338]/12 dark:border-[#E3E8EE]/12 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -402,7 +402,7 @@ export const CatalogModal: React.FC<CatalogModalProps> = ({
             <button
               type="button"
               onClick={handleResetDefault}
-              className="text-xs text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:underline font-medium flex items-center gap-1 cursor-pointer"
+              className="text-xs text-slate-600 dark:text-[#B4C1D1] hover:text-[#132338] dark:hover:text-white hover:underline font-medium flex items-center gap-1 cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Restaurar Padrão</span>
@@ -412,7 +412,7 @@ export const CatalogModal: React.FC<CatalogModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-1.5 text-xs font-semibold bg-slate-900 dark:bg-blue-600 text-white rounded-lg hover:bg-slate-800 dark:hover:bg-blue-500 transition cursor-pointer"
+            className="px-4 py-1.5 text-xs font-bold bg-[#132338] dark:bg-[#E0A24A] text-[#E0A24A] dark:text-[#132338] rounded-lg hover:bg-[#192F4B] dark:hover:bg-[#EBB364] transition cursor-pointer"
           >
             Concluir
           </button>

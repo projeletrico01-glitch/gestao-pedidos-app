@@ -118,25 +118,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   const activeNavClass = isDark
-    ? 'bg-blue-500/20 text-blue-300 border border-blue-400/35 shadow-[0_0_18px_-4px_rgba(59,130,246,0.45)]'
-    : 'bg-blue-600/10 text-blue-800 border border-blue-500/30 shadow-xs';
+    ? 'bg-[#E0A24A]/15 text-[#E0A24A] border border-[#E0A24A]/40 shadow-[0_0_18px_-4px_rgba(224,162,74,0.35)]'
+    : 'bg-[#132338] text-[#E0A24A] border border-[#132338] shadow-xs';
 
   const idleNavClass = isDark
-    ? 'text-slate-400 hover:text-white hover:bg-white/[0.06] border border-transparent'
-    : 'text-slate-700 hover:text-slate-950 hover:bg-slate-200/70 border border-transparent';
+    ? 'text-[#B4C1D1] hover:text-white hover:bg-white/[0.06] border border-transparent'
+    : 'text-[#132338]/80 hover:text-[#132338] hover:bg-[#132338]/[0.06] border border-transparent';
 
   return (
     <aside
       className={`no-print flex-shrink-0 transition-all duration-300 ease-out border-r z-30 flex flex-col backdrop-blur-2xl h-screen sticky top-0 ${
         isDark
-          ? 'bg-[#071024]/75 border-white/[0.08] text-slate-200'
-          : 'bg-white/80 border-slate-200/90 text-slate-900 shadow-xs'
+          ? 'bg-[#0D1A2B]/85 border-[#E3E8EE]/[0.1] text-[#E3E8EE]'
+          : 'bg-[#F3F5F8]/90 border-[#132338]/12 text-[#132338] shadow-xs'
       } ${isCollapsed ? 'w-[68px]' : 'w-64'}`}
     >
-      {/* Top Brand + Collapse Control (Matching Screenshots 1-3 slim left rail) */}
+      {/* Top Brand + Collapse Control */}
       <div
         className={`flex flex-col items-center pt-3.5 pb-2.5 px-2.5 border-b ${
-          isDark ? 'border-white/[0.07]' : 'border-slate-200/80'
+          isDark ? 'border-[#E3E8EE]/[0.09]' : 'border-[#132338]/10'
         }`}
       >
         {isCollapsed ? (
@@ -145,7 +145,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               type="button"
               onClick={onNavigateHome}
               title="Termoprol · Início"
-              className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 text-white flex items-center justify-center shadow-[0_0_24px_-4px_rgba(59,130,246,0.7)] hover:brightness-110 transition cursor-pointer"
+              className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#E0A24A] to-[#C8882F] text-[#132338] flex items-center justify-center shadow-[0_0_24px_-4px_rgba(224,162,74,0.55)] hover:brightness-110 transition cursor-pointer"
             >
               <TermoprolLogo variant="icon" theme="dark" size="sm" />
             </button>
@@ -155,8 +155,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
               title="Expandir barra lateral"
               className={`mt-2.5 p-1.5 rounded-lg transition cursor-pointer ${
                 isDark
-                  ? 'text-slate-400 hover:text-white hover:bg-white/[0.07]'
-                  : 'text-slate-600 hover:text-slate-950 hover:bg-slate-200/70'
+                  ? 'text-[#B4C1D1] hover:text-white hover:bg-white/[0.07]'
+                  : 'text-[#132338]/70 hover:text-[#132338] hover:bg-[#132338]/10'
               }`}
             >
               <PanelLeft className="w-4 h-4" />
@@ -173,8 +173,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
               title="Recolher barra lateral"
               className={`p-1.5 rounded-lg transition cursor-pointer ${
                 isDark
-                  ? 'text-slate-400 hover:text-white hover:bg-white/[0.07]'
-                  : 'text-slate-600 hover:text-slate-950 hover:bg-slate-200/70'
+                  ? 'text-[#B4C1D1] hover:text-white hover:bg-white/[0.07]'
+                  : 'text-[#132338]/70 hover:text-[#132338] hover:bg-[#132338]/10'
               }`}
             >
               <PanelLeftClose className="w-4 h-4" />
@@ -190,9 +190,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             type="button"
             onClick={onOpenNewOrder}
-            className="w-full py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs transition shadow-[0_0_20px_-4px_rgba(37,99,235,0.65)] flex items-center justify-center gap-2 active:scale-95 cursor-pointer"
+            className="w-full py-2.5 px-3 rounded-xl bg-[#E0A24A] hover:bg-[#EBB364] text-[#132338] font-bold text-xs transition shadow-[0_6px_22px_-6px_rgba(224,162,74,0.55)] flex items-center justify-center gap-2 active:scale-95 cursor-pointer"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="w-4 h-4 stroke-[2.5]" />
             <span>Novo Pedido</span>
           </button>
         )}
@@ -555,19 +555,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* Completion Progress Card when expanded */}
         {!isCollapsed && (
           <div className="glass-card rounded-xl p-3 space-y-2">
-            <div className="flex items-center justify-between text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+            <div className="flex items-center justify-between text-[11px] font-semibold text-[#132338]/80 dark:text-[#C8D3E0]">
               <span>Conclusão Geral</span>
-              <strong className="font-mono text-slate-950 dark:text-white tabular-nums">
+              <strong className="font-mono text-[#132338] dark:text-[#E0A24A] tabular-nums">
                 {completionPercent}%
               </strong>
             </div>
-            <div className="w-full rounded-full h-1.5 overflow-hidden bg-slate-200 dark:bg-white/10">
+            <div className="w-full rounded-full h-1.5 overflow-hidden bg-[#132338]/12 dark:bg-white/10">
               <div
-                className="bg-gradient-to-r from-emerald-400 to-teal-400 h-1.5 rounded-full transition-all duration-500"
+                className="bg-gradient-to-r from-[#C8882F] to-[#E0A24A] h-1.5 rounded-full transition-all duration-500"
                 style={{ width: `${completionPercent}%` }}
               />
             </div>
-            <p className="text-[10px] text-slate-500 dark:text-slate-400">
+            <p className="text-[10px] text-[#132338]/65 dark:text-[#9AA9BD]">
               {deliveredOrders} de {totalOrders} pedidos entregues
             </p>
           </div>
@@ -624,16 +624,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <div className="flex items-center justify-between gap-2 pt-1">
               <div className="flex items-center gap-2 min-w-0">
                 <div className="relative shrink-0">
-                  <div className="w-8 h-8 rounded-full bg-slate-200 dark:bg-white/10 text-slate-900 dark:text-white text-xs font-bold flex items-center justify-center border border-slate-300 dark:border-white/15">
+                  <div className="w-8 h-8 rounded-full bg-[#132338]/10 dark:bg-white/10 text-[#132338] dark:text-[#E3E8EE] text-xs font-bold flex items-center justify-center border border-[#132338]/15 dark:border-white/15">
                     {userInitials}
                   </div>
                   <span
                     className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ${
-                      isDark ? 'ring-[#071024]' : 'ring-white'
+                      isDark ? 'ring-[#0D1A2B]' : 'ring-[#F3F5F8]'
                     } ${isGmailConnected ? 'bg-emerald-400' : 'bg-slate-400'}`}
                   />
                 </div>
-                <span className="text-xs font-semibold truncate text-slate-800 dark:text-slate-200">
+                <span className="text-xs font-semibold truncate text-[#132338] dark:text-[#E3E8EE]">
                   Termoprol
                 </span>
               </div>
@@ -645,10 +645,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onClick={e => onToggleTheme(e)}
                 className={`p-1.5 rounded-lg border transition cursor-pointer ${
                   isDark
-                    ? 'bg-white/[0.06] text-amber-300 border-white/10 hover:bg-white/10'
-                    : 'bg-amber-100 text-amber-900 border-amber-300 hover:bg-amber-200'
+                    ? 'bg-white/[0.06] text-[#E0A24A] border-white/10 hover:bg-white/10'
+                    : 'bg-[#E0A24A]/20 text-[#132338] border-[#E0A24A]/50 hover:bg-[#E0A24A]/35'
                 }`}
-                title={isDark ? 'Ativar Modo Claro (Escrita Escura)' : 'Ativar Glass Escuro'}
+                title={isDark ? 'Ativar Modo Claro (Névoa de Aço)' : 'Ativar Glass Escuro (Azul Comando)'}
               >
                 {isDark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
               </motion.button>
@@ -663,7 +663,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 title={`Fonte atual: ${fontMode === 'dmsans' ? 'DM Sans' : fontMode === 'ibmplex' ? 'IBM Plex' : 'Jakarta'} (clique para alternar)`}
                 className={`p-2 rounded-xl transition cursor-pointer ${idleNavClass}`}
               >
-                <Type className="w-4 h-4 text-blue-400" />
+                <Type className="w-4 h-4 text-[#9E6614] dark:text-[#E0A24A]" />
               </button>
             )}
 
@@ -672,13 +672,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
               whileTap={{ scale: 0.9 }}
               whileHover={{ rotate: 18 }}
               onClick={e => onToggleTheme(e)}
-              title={isDark ? 'Ativar Modo Claro (Escrita Escura)' : 'Ativar Glass Escuro'}
+              title={isDark ? 'Ativar Modo Claro (Névoa de Aço)' : 'Ativar Glass Escuro (Azul Comando)'}
               className={`p-2 rounded-xl transition cursor-pointer ${idleNavClass}`}
             >
               {isDark ? (
-                <Sun className="w-4 h-4 text-amber-300" />
+                <Sun className="w-4 h-4 text-[#E0A24A]" />
               ) : (
-                <Moon className="w-4 h-4 text-slate-700" />
+                <Moon className="w-4 h-4 text-[#132338]" />
               )}
             </motion.button>
 
@@ -688,12 +688,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
               title={isGmailConnected ? 'Conta Gmail Conectada' : 'Conectar Conta'}
               className="relative cursor-pointer"
             >
-              <div className="w-8 h-8 rounded-full bg-slate-200 dark:bg-white/15 text-slate-900 dark:text-white text-[11px] font-bold flex items-center justify-center border border-slate-300 dark:border-white/15">
+              <div className="w-8 h-8 rounded-full bg-[#132338]/10 dark:bg-white/15 text-[#132338] dark:text-[#E3E8EE] text-[11px] font-bold flex items-center justify-center border border-[#132338]/15 dark:border-white/15">
                 {userInitials}
               </div>
               <span
                 className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ${
-                  isDark ? 'ring-[#071024]' : 'ring-white'
+                  isDark ? 'ring-[#0D1A2B]' : 'ring-[#F3F5F8]'
                 } ${isGmailConnected ? 'bg-emerald-400' : 'bg-slate-400'}`}
               />
             </button>
